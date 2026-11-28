@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using IntraBox.Controls;
 using IntraBox.Core;
 using Microsoft.Win32;
 
@@ -467,13 +468,31 @@ namespace IntraBox.Modules.Vault
                 SetMsg("只能打开 http 或 https 网址");
                 return;
             }
+
+            // 加密行先验证再出明文；复制密码后先弹提示（浏览器一开主窗会失焦，状态栏看不见），再打开网址。
+            VaultEntry plain;
+            string err;
+            if (!TryPlain(row, out plain, out err))
+            {
+                if (!string.IsNullOrEmpty(err)) SetMsg(err);
+                return;
+            }
+            string pwd = plain != null ? (plain.Password ?? "") : "";
+            if (!VaultClipboard.TryCopy(pwd, out err))
+            {
+                SetMsg(err ?? "复制密码失败");
+                return;
+            }
+            SetMsg("密码已复制到剪贴板");
+            AppDialog.Info("密码已复制到剪贴板。\n\n点「好」后打开网址，到登录页粘贴即可。", "打开网址");
             try
             {
                 Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                SetMsg("已打开网址，密码在剪贴板");
             }
             catch (Exception ex)
             {
-                SetMsg("打开失败：" + ex.Message);
+                SetMsg("密码已复制，但打开网址失败：" + ex.Message);
             }
         }
 

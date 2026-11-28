@@ -98,6 +98,20 @@ namespace IntraBox.Core
             }
         }
 
+        /// <summary>托盘右下角气泡通知（完成后提示等）。</summary>
+        public void ShowBalloon(string title, string text, WF.ToolTipIcon icon)
+        {
+            if (_notifyIcon == null) return;
+            try
+            {
+                _notifyIcon.BalloonTipTitle = string.IsNullOrEmpty(title) ? AppVersion.ProductTitle : title;
+                _notifyIcon.BalloonTipText = text ?? "";
+                _notifyIcon.BalloonTipIcon = icon;
+                _notifyIcon.ShowBalloonTip(6000);
+            }
+            catch { /* 部分环境禁用气泡，静默 */ }
+        }
+
         public void Dispose()
         {
             if (_notifyIcon != null)

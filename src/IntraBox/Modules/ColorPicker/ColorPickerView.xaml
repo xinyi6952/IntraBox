@@ -19,16 +19,16 @@
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
             <TextBlock Text="RGB" Width="44" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="RBox" Width="56" Margin="8,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
-            <TextBox x:Name="GBox" Width="56" Margin="6,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
-            <TextBox x:Name="BBox" Width="56" Margin="6,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
+            <TextBox x:Name="RBox" Style="{StaticResource NumTextBox}" Margin="8,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
+            <TextBox x:Name="GBox" Style="{StaticResource NumTextBox}" Margin="6,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
+            <TextBox x:Name="BBox" Style="{StaticResource NumTextBox}" Margin="6,0,0,0" FontFamily="Consolas" TextChanged="RgbBox_TextChanged"/>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
             <TextBlock Text="HSL" Width="44" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="HBox" Width="56" Margin="8,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
-            <TextBox x:Name="SBox" Width="56" Margin="6,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
-            <TextBox x:Name="LBox" Width="56" Margin="6,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
+            <TextBox x:Name="HBox" Style="{StaticResource NumTextBox}" Width="80" MinWidth="80" Margin="8,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
+            <TextBox x:Name="SBox" Style="{StaticResource NumTextBox}" Width="80" MinWidth="80" Margin="6,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
+            <TextBox x:Name="LBox" Style="{StaticResource NumTextBox}" Width="80" MinWidth="80" Margin="6,0,0,0" IsReadOnly="True" FontFamily="Consolas"/>
         </StackPanel>
 
         <WrapPanel>

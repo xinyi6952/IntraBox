@@ -13,7 +13,8 @@
             <Button Content="统计" Style="{StaticResource PrimaryButton}" Margin="0,4,8,4" Click="Run_Click"/>
             <Button Content="复制结果" Margin="0,4,8,4" Click="Copy_Click"/>
             <TextBlock Text="词频 Top" VerticalAlignment="Center" Margin="8,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="TopBox" Width="48" Text="20" Margin="0,4,8,4"/>
+            <TextBox x:Name="TopBox" Style="{StaticResource NumTextBox}" Text="20" Margin="0,4,8,4"
+                     ToolTip="词频列表最多显示前 N 项"/>
             <TextBlock x:Name="MsgText" VerticalAlignment="Center" Margin="8,4,0,4"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
         </WrapPanel>

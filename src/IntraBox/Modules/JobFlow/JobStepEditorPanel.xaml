@@ -210,7 +210,8 @@
                         <ComboBoxItem Content="遍历变量"/>
                     </ComboBox>
                     <TextBlock Text="次数" VerticalAlignment="Center" Margin="0,4,8,4"/>
-                    <TextBox x:Name="LoopCountBox" Width="40" Margin="0,4,12,4" Text="1"/>
+                    <TextBox x:Name="LoopCountBox" Style="{StaticResource NumTextBox}" Text="1" Margin="0,4,12,4"
+                             ToolTip="重复次数"/>
                     <TextBlock Text="源变量" VerticalAlignment="Center" Margin="0,4,8,4"/>
                     <TextBox x:Name="LoopSourceBox" Width="100" Margin="0,4,12,4"/>
                     <TextBlock Text="项名" VerticalAlignment="Center" Margin="0,4,8,4"/>

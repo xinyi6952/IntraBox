@@ -24,10 +24,12 @@
         <WrapPanel Grid.Row="1" Margin="0,0,0,8">
             <TextBlock Text="最小(MB)" VerticalAlignment="Center" Margin="0,4,6,4"
                        Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="MinSizeBox" Width="64" Margin="0,4,12,4"/>
+            <TextBox x:Name="MinSizeBox" Style="{StaticResource NumTextBox}" Width="88" MinWidth="88" Margin="0,4,12,4"
+                     ToolTip="最小文件大小（MB）"/>
             <TextBlock Text="最大(MB)" VerticalAlignment="Center" Margin="0,4,6,4"
                        Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="MaxSizeBox" Width="64" Margin="0,4,12,4"/>
+            <TextBox x:Name="MaxSizeBox" Style="{StaticResource NumTextBox}" Width="88" MinWidth="88" Margin="0,4,12,4"
+                     ToolTip="最大文件大小（MB）"/>
             <TextBlock Text="修改自" VerticalAlignment="Center" Margin="0,4,6,4"
                        Foreground="{DynamicResource TextSecondaryBrush}"/>
             <DatePicker x:Name="FromDate" Width="130" Margin="0,4,12,4"/>

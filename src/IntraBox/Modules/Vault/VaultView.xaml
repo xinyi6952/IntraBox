@@ -5,10 +5,18 @@
              PreviewKeyDown="Root_PreviewKeyDown"
              SizeChanged="Root_SizeChanged">
     <UserControl.Resources>
+        <!-- 省略由 TextBlock；气泡挂在外层 Border，扩大命中区域 -->
         <Style x:Key="VaultCellText" TargetType="TextBlock">
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="TextWrapping" Value="NoWrap"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ToolTip" Value="{x:Null}"/>
+        </Style>
+        <Style x:Key="VaultTipBorder" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="60000"/>
         </Style>
     </UserControl.Resources>
     <Grid x:Name="RootGrid">
@@ -39,8 +47,17 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding FullTitle}"/>
+                            <Border Style="{StaticResource VaultTipBorder}">
+                                <Border.ToolTip>
+                                    <ToolTip MaxWidth="420">
+                                        <TextBlock Text="{Binding FullTitle}" TextWrapping="Wrap"/>
+                                    </ToolTip>
+                                </Border.ToolTip>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                           TextWrapping="NoWrap" HorizontalAlignment="Stretch"
+                                           ToolTipService.InitialShowDelay="250"
+                                           ToolTipService.ShowDuration="60000"/>
+                            </Border>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
@@ -84,7 +101,8 @@
                             <MenuItem Header="复制账号" Click="CopyAccount_Click"/>
                             <MenuItem Header="复制密码" Click="CopyPwd_Click"/>
                             <MenuItem Header="复制整段" Click="CopyBlock_Click"/>
-                            <MenuItem Header="打开网址" Click="OpenUrl_Click"/>
+                            <MenuItem Header="打开网址" Click="OpenUrl_Click"
+                                      ToolTip="打开 http/https；加密行先验证，并把密码复制到剪贴板"/>
                             <MenuItem x:Name="MenuEditItem" Header="编辑" Click="Edit_Click"/>
                             <MenuItem x:Name="MenuDeleteItem" Header="删除" Click="DeleteEntry_Click"/>
                         </ContextMenu>
@@ -94,32 +112,56 @@
                             <GridViewColumn Header="分类" Width="140">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding CategoryTitle}" Style="{StaticResource VaultCellText}"
-                                                   ToolTip="{Binding CategoryTitle}"/>
+                                        <Border Style="{StaticResource VaultTipBorder}">
+                                            <Border.ToolTip>
+                                                <ToolTip MaxWidth="420">
+                                                    <TextBlock Text="{Binding CategoryTitle}" TextWrapping="Wrap"/>
+                                                </ToolTip>
+                                            </Border.ToolTip>
+                                            <TextBlock Text="{Binding CategoryTitle}" Style="{StaticResource VaultCellText}"/>
+                                        </Border>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
                             <GridViewColumn Header="平台" Width="160">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding PlatformsText}" Style="{StaticResource VaultCellText}"
-                                                   ToolTip="{Binding PlatformsText}"/>
+                                        <Border Style="{StaticResource VaultTipBorder}">
+                                            <Border.ToolTip>
+                                                <ToolTip MaxWidth="420">
+                                                    <TextBlock Text="{Binding PlatformsText}" TextWrapping="Wrap"/>
+                                                </ToolTip>
+                                            </Border.ToolTip>
+                                            <TextBlock Text="{Binding PlatformsText}" Style="{StaticResource VaultCellText}"/>
+                                        </Border>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
                             <GridViewColumn Header="账号" Width="140">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding AccountText}" Style="{StaticResource VaultCellText}"
-                                                   ToolTip="{Binding AccountText}"/>
+                                        <Border Style="{StaticResource VaultTipBorder}">
+                                            <Border.ToolTip>
+                                                <ToolTip MaxWidth="420">
+                                                    <TextBlock Text="{Binding AccountText}" TextWrapping="Wrap"/>
+                                                </ToolTip>
+                                            </Border.ToolTip>
+                                            <TextBlock Text="{Binding AccountText}" Style="{StaticResource VaultCellText}"/>
+                                        </Border>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
                             <GridViewColumn Header="网址" Width="180">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Url}" Style="{StaticResource VaultCellText}"
-                                                   ToolTip="{Binding Url}"/>
+                                        <Border Style="{StaticResource VaultTipBorder}">
+                                            <Border.ToolTip>
+                                                <ToolTip MaxWidth="520">
+                                                    <TextBlock Text="{Binding Url}" TextWrapping="Wrap"/>
+                                                </ToolTip>
+                                            </Border.ToolTip>
+                                            <TextBlock Text="{Binding Url}" Style="{StaticResource VaultCellText}"/>
+                                        </Border>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>

@@ -315,11 +315,14 @@
                                         <ComboBoxItem Content="每周"/>
                                     </ComboBox>
                                     <TextBlock Text="时刻" VerticalAlignment="Center" Margin="0,4,8,4"/>
-                                    <TextBox x:Name="TriggerTimeBox" Width="60" Margin="0,4,12,4" Text="09:00"/>
+                                    <TextBox x:Name="TriggerTimeBox" Width="80" MinWidth="80" Margin="0,4,12,4" Text="09:00"
+                                             ToolTip="如 09:00"/>
                                     <TextBlock Text="最小间隔分" VerticalAlignment="Center" Margin="0,4,8,4"/>
-                                    <TextBox x:Name="IntervalBox" Width="48" Margin="0,4,12,4" Text="60"/>
+                                    <TextBox x:Name="IntervalBox" Style="{StaticResource NumTextBox}" Text="60" Margin="0,4,12,4"
+                                             ToolTip="两次触发的最小间隔（分钟）"/>
                                     <TextBlock Text="周几(0日)" VerticalAlignment="Center" Margin="0,4,8,4"/>
-                                    <TextBox x:Name="WeekdayBox" Width="40" Margin="0,4,8,4" Text="1"/>
+                                    <TextBox x:Name="WeekdayBox" Style="{StaticResource NumTextBox}" Text="1" Margin="0,4,8,4"
+                                             ToolTip="0=周日 … 6=周六"/>
                                 </WrapPanel>
 
                                 <TextBlock Text="最近运行日志" FontWeight="SemiBold" Margin="0,4,0,6"/>

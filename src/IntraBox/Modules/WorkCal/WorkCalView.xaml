@@ -70,7 +70,8 @@
                     <DatePicker x:Name="WorkFromDate" Width="130" Margin="0,4,8,4"/>
                     <controls:RequiredLabel Text="工作日" VerticalAlignment="Center" Margin="0,4,8,4"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <TextBox x:Name="WorkNBox" Width="48" Margin="0,4,8,4" Text="3"/>
+                    <TextBox x:Name="WorkNBox" Style="{StaticResource NumTextBox}" Text="3" Margin="0,4,8,4"
+                             ToolTip="工作日天数"/>
                     <Button Content="计算" Margin="0,4,8,4" Click="Workdays_Click"/>
                     <TextBlock x:Name="WorkResult" VerticalAlignment="Center" Margin="8,4,16,4" TextWrapping="Wrap"/>
                 </WrapPanel>

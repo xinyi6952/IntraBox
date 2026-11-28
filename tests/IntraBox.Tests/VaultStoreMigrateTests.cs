@@ -103,5 +103,37 @@ namespace IntraBox.Tests
                 catch { }
             }
         }
+
+        [TestMethod]
+        public void Delete_删除示例分类后_Reload不再重播()
+        {
+            string prevRoot = DataPaths.Root;
+            string temp = Path.Combine(Path.GetTempPath(), "IntraBoxVaultSampleDel_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(temp);
+                DataPaths.SetRootInMemoryOnly(temp);
+
+                VaultStore.Reload();  // 首次加载，播种两个示例
+                var snap = VaultStore.Snapshot();
+                var sample = snap.FirstOrDefault(x => x != null && VaultStore.IsSampleUid(x.Uid));
+                Assert.IsNotNull(sample, "首次应播种示例");
+
+                string sampleUid = sample.Uid;
+                VaultStore.Delete(sampleUid);  // 用户删除示例分类
+                VaultStore.Flush();            // 强制落盘
+
+                VaultStore.Reload();           // 模拟重启
+                var after = VaultStore.Snapshot();
+                Assert.IsFalse(after.Any(x => x != null && x.Uid == sampleUid),
+                    "删除示例后重启不应重新播回");
+            }
+            finally
+            {
+                try { DataPaths.SetRootInMemoryOnly(prevRoot); } catch { }
+                try { VaultStore.Reload(); } catch { }
+                try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+            }
+        }
     }
 }

@@ -1,0 +1,280 @@
+﻿<UserControl x:Class="IntraBox.Modules.FastCopy.FastCopyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:IntraBox.Controls">
+    <UserControl.Resources>
+        <!-- 需管理员：橙色圆圈感叹号 -->
+        <Style x:Key="AdminNeedBadge" TargetType="Border">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="{DynamicResource WarningBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTip" Value="需要管理员权限。点此查看如何获取。"/>
+        </Style>
+        <Style x:Key="AdminNeedBadgeText" TargetType="TextBlock">
+            <Setter Property="Text" Value="!"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 主区可纵向滚动，避免矮窗裁切 -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+            <StackPanel>
+                <!-- 路径 -->
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Left" Content="选源文件夹" Margin="0,0,8,0"
+                            Click="PickSource_Click" ToolTip="选择后加载其下一级全部文件与文件夹"/>
+                    <Button DockPanel.Dock="Right" Content="刷新" Margin="8,0,0,0"
+                            Click="RefreshSource_Click" ToolTip="重新枚举源目录"/>
+                    <TextBox x:Name="SourceBox" IsReadOnly="True" VerticalContentAlignment="Center"
+                             ToolTip="要拷贝的源目录"/>
+                </DockPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Left" Content="选目标文件夹" Margin="0,0,8,0"
+                            Click="PickDest_Click"/>
+                    <TextBox x:Name="DestBox" IsReadOnly="True" VerticalContentAlignment="Center"
+                             ToolTip="拷贝到的目标目录"/>
+                </DockPanel>
+
+                <!-- 精简参数 -->
+                <Border Margin="0,0,0,10" Padding="10,8" CornerRadius="10"
+                        Background="{DynamicResource FillTertiaryBrush}"
+                        BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="参数说明"
+                                    Click="OpenHelp_Click" ToolTip="右侧抽屉查看参数含义与用法"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="robocopy 参数" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource AdminNeedBadge}" Margin="10,0,4,0"
+                                        MouseLeftButtonDown="AdminBadge_Click">
+                                    <TextBlock Style="{StaticResource AdminNeedBadgeText}"/>
+                                </Border>
+                                <TextBlock Text="需管理员" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="子目录" VerticalAlignment="Center" Margin="0,0,0,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <WrapPanel Margin="0,0,0,8">
+                            <RadioButton x:Name="ModeE" GroupName="TreeMode" Content="/E" IsChecked="True"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         ToolTip="含子目录（含空目录）"/>
+                            <RadioButton x:Name="ModeS" GroupName="TreeMode" Content="/S"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         ToolTip="含子目录（不含空目录）"/>
+                            <RadioButton x:Name="ModeNone" GroupName="TreeMode" Content="无子目录"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         ToolTip="只拷当前层，不递归"/>
+                            <RadioButton x:Name="ModeMir" GroupName="TreeMode" Content="/MIR"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource DangerBrush}"
+                                         ToolTip="镜像（会删目标多余项，危险）"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,0,0,4">
+                            <CheckBox x:Name="OptMt" Content="/MT" IsChecked="True"
+                                      Margin="0,4,6,4" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MtBox" Style="{StaticResource NumTextBox}" Margin="0,4,16,4"
+                                     ToolTip="默认按本机逻辑处理器数（2–32），可改"/>
+                            <TextBlock Text="/R" VerticalAlignment="Center" Margin="0,4,6,4"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBox x:Name="RetryBox" Style="{StaticResource NumTextBox}" Text="1" Margin="0,4,16,4"/>
+                            <TextBlock Text="/W" VerticalAlignment="Center" Margin="0,4,6,4"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBox x:Name="WaitBox" Style="{StaticResource NumTextBox}" Text="1" Margin="0,4,16,4"/>
+                        </WrapPanel>
+                        <TextBlock Text="跳过策略（互斥）" Margin="0,4,0,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <WrapPanel Margin="0,0,0,4">
+                            <RadioButton x:Name="AgeNone" GroupName="AgeMode" Content="不跳过" IsChecked="True"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"/>
+                            <RadioButton x:Name="AgeXo" GroupName="AgeMode" Content="/XO"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         ToolTip="跳过源更旧的文件"/>
+                            <RadioButton x:Name="AgeXn" GroupName="AgeMode" Content="/XN"
+                                         Margin="0,4,12,4" VerticalAlignment="Center"
+                                         ToolTip="跳过源更新的文件"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,16,4" VerticalAlignment="Center">
+                                <CheckBox x:Name="OptCopyAll" Content="/COPYALL" VerticalAlignment="Center"
+                                          ToolTip="复制全部文件信息（ACL/所有者等），通常需要管理员"/>
+                                <Border Style="{StaticResource AdminNeedBadge}" MouseLeftButtonDown="AdminBadge_Click">
+                                    <TextBlock Style="{StaticResource AdminNeedBadgeText}"/>
+                                </Border>
+                            </StackPanel>
+                            <CheckBox x:Name="OptFft" Content="/FFT" Margin="0,4,16,4" VerticalAlignment="Center"/>
+                            <CheckBox x:Name="OptNp" Content="/NP" IsChecked="True" Margin="0,4,16,4" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 源内容：可折叠 -->
+                <Expander x:Name="SourceExpander" IsExpanded="True" Margin="0,0,0,8"
+                          Foreground="{DynamicResource TextPrimaryBrush}">
+                    <Expander.Header>
+                        <TextBlock x:Name="SourceHeader" Text="源内容（默认全选）" FontWeight="SemiBold"/>
+                    </Expander.Header>
+                    <Border Margin="0,8,0,0" MinHeight="220">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Left" Content="全选" Margin="0,0,8,0" Click="SelectAll_Click"/>
+                                <Button DockPanel.Dock="Left" Content="全不选" Margin="0,0,12,0" Click="SelectNone_Click"/>
+                                <controls:GridFilterBar x:Name="FilterBar" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DataGrid x:Name="ItemGrid" Grid.Row="1" Height="280"
+                                      AutoGenerateColumns="False" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="All"
+                                      SelectionMode="Extended" SelectionUnit="FullRow" BorderThickness="1">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="选" Width="44">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="类型" Binding="{Binding KindText}" Width="72" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="100" IsReadOnly="True"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Expander>
+
+                <!-- 失败记录：可折叠，默认收起 -->
+                <Expander x:Name="FailExpander" IsExpanded="False" Margin="0,0,0,8"
+                          Foreground="{DynamicResource TextPrimaryBrush}">
+                    <Expander.Header>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="失败记录" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FailHint" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </DockPanel>
+                    </Expander.Header>
+                    <Border Margin="0,8,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="导出失败列表" Margin="0,0,8,0" Click="ExportFail_Click"/>
+                                <Button Content="打开日志目录" Click="OpenLogDir_Click"/>
+                            </StackPanel>
+                            <DataGrid x:Name="FailGrid" Grid.Row="1" Height="160"
+                                      AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False" HeadersVisibility="Column" BorderThickness="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="错误码" Binding="{Binding ErrorCode}" Width="64"/>
+                                    <DataGridTextColumn Header="路径" Binding="{Binding Path}" Width="2*"/>
+                                    <DataGridTextColumn Header="原因" Binding="{Binding Reason}" Width="3*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 底栏：主操作 -->
+        <Border Grid.Row="1" Padding="0,10,0,0"
+                BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="StopBtn" Content="停止" Margin="0,0,8,0" IsEnabled="False" Click="Stop_Click"/>
+                    <Button x:Name="StartBtn" Content="开始拷贝" Style="{StaticResource PrimaryButton}"
+                            MinWidth="120" Click="Start_Click"/>
+                </StackPanel>
+                <CheckBox x:Name="NotifyCheck" DockPanel.Dock="Left" Content="拷贝完成后通知" IsChecked="True"
+                          Margin="0,0,16,0" VerticalAlignment="Center"
+                          ToolTip="完成后在托盘右下角弹出气泡通知"/>
+                <TextBlock x:Name="MsgText" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </DockPanel>
+        </Border>
+
+        <!-- 参数说明抽屉 -->
+        <Grid x:Name="DrawerHost" Grid.Row="0" Grid.RowSpan="2" Panel.ZIndex="20" Visibility="Collapsed">
+            <Border Background="#99000000" MouseLeftButtonDown="DrawerMask_Click"/>
+            <Border x:Name="DrawerPanel" HorizontalAlignment="Right" Width="420" MaxWidth="560"
+                    Background="{DynamicResource PanelBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="16,12">
+                        <Button DockPanel.Dock="Right" Content="×" Width="32" Height="32" MinWidth="32"
+                                Padding="0" Click="DrawerClose_Click" ToolTip="关闭"/>
+                        <TextBlock Text="robocopy 参数说明" FontSize="16" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="1" Margin="16,0,8,16" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="本工具只拷贝「源内容」里勾选的项。勾选文件夹时对该子目录跑 robocopy；勾选文件时用文件名过滤器。互斥组只能选一个。参数旁橙色「!」表示通常需要管理员权限。"/>
+
+                            <Border Margin="0,0,0,12" Padding="10,8" CornerRadius="8"
+                                    Background="{DynamicResource FillTertiaryBrush}"
+                                    BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Border Style="{StaticResource AdminNeedBadge}" Margin="0,0,8,0" Cursor="Arrow">
+                                            <TextBlock Style="{StaticResource AdminNeedBadgeText}"/>
+                                        </Border>
+                                        <TextBlock Text="如何获取管理员权限" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock TextWrapping="Wrap" LineHeight="20"
+                                               Text="IntraBox 无法把已在运行的进程中途提升为管理员。请按下面做：&#10;1. 右键托盘图标选择「退出」（只关窗口不够，进程还在托盘）。&#10;2. 右键 IntraBox.exe →「以管理员身份运行」。&#10;3. UAC 提示点「是」，再打开本工具并勾选带 ! 的参数。&#10;&#10;若再次以管理员打开时提示已在运行：先退出托盘里的旧实例，再管理员启动。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,4" Text="子目录（互斥）"/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"
+                                       Text="/E　复制所有子目录，包括空目录。大目录迁移常用。&#10;/S　复制子目录，但跳过空目录。&#10;无子目录　不递归，只处理当前层文件名匹配。&#10;/MIR　镜像：使目标与源一致，会删除目标中源没有的文件/文件夹。危险，执行前会确认。拷系统目录时也可能因权限失败，同样建议管理员运行。"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,4" Text="性能与重试"/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"
+                                       Text="/MT　多线程复制，右侧填线程数（1–128）。打开工具时默认按本机逻辑处理器数取值，并限制在 2–32；SSD 可略高，机械盘/网络盘可改小到 4–8。&#10;/R　失败重试次数。大文件网络拷贝可适当加大。&#10;/W　每次重试前等待的秒数。"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,4" Text="跳过策略（互斥）"/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"
+                                       Text="不跳过　按默认规则覆盖/复制。&#10;/XO　排除较旧文件：源比目标旧则跳过（常用于增量备份）。&#10;/XN　排除较新文件：源比目标新则跳过。"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,4" Text="其它"/>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"
+                                       Text="/COPYALL　! 需管理员。复制数据、属性、时间戳、NTFS ACL、所有者、审计信息。非管理员时常因权限失败或信息拷不全。&#10;/FFT　按 2 秒粒度比较时间，兼容 FAT。&#10;/NP　日志里不刷百分比，输出更干净。"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,4" Text="日志"/>
+                            <TextBlock TextWrapping="Wrap" LineHeight="20"
+                                       Text="失败原因从 robocopy 日志解析。会话摘要与明细在 %LOCALAPPDATA%\IntraBox\logs\fastcopy-*.log。"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

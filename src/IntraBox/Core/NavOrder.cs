@@ -32,7 +32,7 @@ namespace IntraBox.Core
             "screenshot", "screenruler",
             "formatter", "diff", "regextest", "lineprocess", "namecase", "mdpreview", "textstats", "regexviz", "txt2excel",
             "base64", "codec", "urlparse", "unicodeinspect", "timestamp",
-            "filesearch", "dirsize", "fileorganize", "batchrename", "dupfiles",
+            "filesearch", "dirsize", "fileorganize", "batchrename", "fastcopy", "dupfiles",
             "portlist", "porttest",
             "hash", "crypto", "certdecode",
             "idgenerator", "qrcode", "jsontoclass",

@@ -23,6 +23,7 @@ using IntraBox.Modules.UrlParse;
 using IntraBox.Modules.LineProcess;
 using IntraBox.Modules.TextStats;
 using IntraBox.Modules.BatchRename;
+using IntraBox.Modules.FastCopy;
 using IntraBox.Modules.FileLock;
 using IntraBox.Modules.HostsEditor;
 using IntraBox.Modules.WinTopmost;
@@ -118,6 +119,7 @@ namespace IntraBox.Core
             Register("dirsize", "目录大小", "文件管理", () => new DirSizeView());
             Register("fileorganize", "文件整理", "文件管理", () => new FileOrganizeView());
             Register("batchrename", "批量重命名", "文件管理", () => new BatchRenameView());
+            Register("fastcopy", "文件快速拷贝", "文件管理", () => new FastCopyView());
             Register("dupfiles", "重复文件查找", "文件管理", () => new DupFilesView());
 
             Register("portlist", "端口占用查看", "网络工具", () => new PortListView());

@@ -49,8 +49,11 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
+        <!-- 大字号标题：勿用全局 Height=36，否则半截被裁 -->
         <TextBox x:Name="TitleBox" Grid.Row="0" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"
-                 BorderThickness="0,0,0,1" Padding="4,6"
+                 Height="Auto" MinHeight="44" Padding="8,10"
+                 BorderThickness="0,0,0,1"
+                 VerticalContentAlignment="Center"
                  TextChanged="TitleBox_TextChanged"/>
         <WrapPanel x:Name="RichToolbar" Grid.Row="1" Margin="0,0,0,6" VerticalAlignment="Center">
             <ComboBox x:Name="StyleCombo" Width="92" MinHeight="32" Margin="1,0" SelectionChanged="RichStyle_Changed">

@@ -6,33 +6,60 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <WrapPanel Margin="0,0,0,8">
+        <!-- 主操作一行 -->
+        <WrapPanel Grid.Row="0" Margin="0,0,0,6">
             <Button Content="选文件" Style="{StaticResource PrimaryButton}" Margin="0,4,8,4" Click="PickFiles_Click"/>
             <Button Content="选目录" Margin="0,4,8,4" Click="PickDir_Click"/>
-            <CheckBox x:Name="SubDirCheck" Content="含子目录" Margin="0,4,12,4"/>
-            <TextBlock Text="前缀" VerticalAlignment="Center" Margin="8,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="PrefixBox" Width="80" Margin="0,4,8,4"/>
-            <TextBlock Text="后缀" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="SuffixBox" Width="80" Margin="0,4,8,4"/>
-            <TextBlock Text="序号起" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="SeqBox" Width="48" Text="0" Margin="0,4,8,4"/>
-            <TextBlock Text="查找" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="FindBox" Width="90" Margin="0,4,8,4"/>
-            <TextBlock Text="替换" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="ReplaceBox" Width="90" Margin="0,4,8,4"/>
-            <CheckBox x:Name="RegexCheck" Content="正则" Margin="0,4,12,4"/>
+            <CheckBox x:Name="SubDirCheck" Content="含子目录" Margin="0,4,16,4" VerticalAlignment="Center"/>
             <Button Content="预览" Margin="0,4,8,4" Click="Preview_Click"/>
             <Button Content="执行" Margin="0,4,8,4" Click="Run_Click"/>
             <Button Content="撤销" Margin="0,4,8,4" Click="Undo_Click"/>
-            <controls:GridFilterBar x:Name="FilterBar" VerticalAlignment="Center" Margin="8,4,0,4"/>
             <TextBlock x:Name="MsgText" VerticalAlignment="Center" Margin="8,4,0,4"
                        Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
         </WrapPanel>
-        <TextBlock x:Name="PathText" Grid.Row="1" Margin="0,0,0,6" TextWrapping="Wrap"
+        <!-- 命名规则可折叠，默认展开 -->
+        <Expander Grid.Row="1" Header="命名规则" IsExpanded="True" Margin="0,0,0,6"
+                  Foreground="{DynamicResource TextPrimaryBrush}">
+            <Border Margin="0,6,0,0" Padding="10,8" CornerRadius="10"
+                    Background="{DynamicResource FillTertiaryBrush}"
+                    BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1">
+                <StackPanel>
+                    <WrapPanel>
+                        <TextBlock Text="前缀" VerticalAlignment="Center" Margin="0,4,6,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBox x:Name="PrefixBox" Width="120" MinWidth="120" Margin="0,4,16,4"
+                                 ToolTip="加在文件名最前面"/>
+                        <TextBlock Text="后缀" VerticalAlignment="Center" Margin="0,4,6,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBox x:Name="SuffixBox" Width="120" MinWidth="120" Margin="0,4,16,4"
+                                 ToolTip="加在扩展名之前"/>
+                        <TextBlock Text="序号起" VerticalAlignment="Center" Margin="0,4,6,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBox x:Name="SeqBox" Style="{StaticResource NumTextBox}" Text="0" Margin="0,4,16,4"
+                                 ToolTip="序号起始值；不填规则时也可只用序号"/>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,4,0,0">
+                        <TextBlock Text="查找" VerticalAlignment="Center" Margin="0,4,6,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBox x:Name="FindBox" Width="160" MinWidth="160" Margin="0,4,16,4"
+                                 ToolTip="要替换的原文"/>
+                        <TextBlock Text="替换" VerticalAlignment="Center" Margin="0,4,6,4"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <TextBox x:Name="ReplaceBox" Width="160" MinWidth="160" Margin="0,4,16,4"
+                                 ToolTip="替换为"/>
+                        <CheckBox x:Name="RegexCheck" Content="正则" Margin="0,4,16,4" VerticalAlignment="Center"
+                                  ToolTip="按正则表达式查找/替换"/>
+                        <controls:GridFilterBar x:Name="FilterBar" VerticalAlignment="Center" Margin="0,4,0,4"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Expander>
+        <TextBlock x:Name="PathText" Grid.Row="2" Margin="0,0,0,6" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextSecondaryBrush}"/>
-        <DataGrid x:Name="PreviewGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+        <DataGrid x:Name="PreviewGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="原文件名" Binding="{Binding OldName}" Width="*"/>
                 <DataGridTextColumn Header="新文件名" Binding="{Binding NewName}" Width="*"/>

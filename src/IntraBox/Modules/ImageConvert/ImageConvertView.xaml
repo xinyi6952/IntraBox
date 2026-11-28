@@ -10,20 +10,24 @@
         </WrapPanel>
         <WrapPanel Margin="0,0,0,8">
             <TextBlock Text="缩放%" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="ScaleBox" Width="48" Text="100" Margin="0,4,12,4"/>
+            <TextBox x:Name="ScaleBox" Style="{StaticResource NumTextBox}" Text="100" Margin="0,4,12,4"
+                     ToolTip="缩放百分比，100 为原尺寸"/>
             <TextBlock Text="宽" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="WBox" Width="56" Margin="0,4,8,4"/>
+            <TextBox x:Name="WBox" Style="{StaticResource NumTextBox}" Width="88" MinWidth="88" Margin="0,4,8,4"
+                     ToolTip="目标宽度（像素），可空"/>
             <TextBlock Text="高" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="HBox" Width="56" Margin="0,4,12,4"/>
+            <TextBox x:Name="HBox" Style="{StaticResource NumTextBox}" Width="88" MinWidth="88" Margin="0,4,12,4"
+                     ToolTip="目标高度（像素），可空"/>
             <TextBlock Text="格式" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <ComboBox x:Name="FmtCombo" Width="80" SelectedIndex="0" Margin="0,4,12,4">
+            <ComboBox x:Name="FmtCombo" Width="88" SelectedIndex="0" Margin="0,4,12,4">
                 <ComboBoxItem Content="JPG"/>
                 <ComboBoxItem Content="PNG"/>
                 <ComboBoxItem Content="BMP"/>
                 <ComboBoxItem Content="GIF"/>
             </ComboBox>
             <TextBlock Text="JPEG质量" VerticalAlignment="Center" Margin="0,4,4,4" Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="QBox" Width="48" Text="85" Margin="0,4,8,4"/>
+            <TextBox x:Name="QBox" Style="{StaticResource NumTextBox}" Text="85" Margin="0,4,8,4"
+                     ToolTip="JPEG 质量 1–100"/>
             <TextBlock Text="WebP 本版不支持" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
         </WrapPanel>
         <TextBlock x:Name="ListText" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextSecondaryBrush}"/>

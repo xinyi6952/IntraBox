@@ -521,8 +521,7 @@ namespace IntraBox.Modules.Vault
                 try { WriteLocked(); }
                 catch { }
             }
-            else
-                EnsureSampleBodiesLocked();
+            // 已播种过（_sampleSeeded==true）时不再重播：用户删除示例后，下次启动不应把示例加回（示例「可删」）。
 
             if (fromVer != IndexVersion)
             {
@@ -530,16 +529,6 @@ namespace IntraBox.Modules.Vault
                     + "，保留 " + _items.Count + " 个分类（可逆迁移，未清空）");
                 try { WriteLocked(); }
                 catch (Exception ex) { AppLog.Error("Vault: 索引升版回写失败", ex); }
-            }
-        }
-
-        private static void EnsureSampleBodiesLocked()
-        {
-            if (FindLocked(SampleMultiAccountUid) == null || FindLocked(SampleMultiPlatformUid) == null)
-            {
-                SeedSamplesLocked();
-                try { WriteLocked(); }
-                catch { }
             }
         }
 

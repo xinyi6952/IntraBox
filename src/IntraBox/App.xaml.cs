@@ -26,6 +26,14 @@ namespace IntraBox
         private EventWaitHandle _showSignal;
         private TrayIconManager _tray;
 
+        /// <summary>托盘气泡通知（文件快速拷贝完成等）。UI 线程调用。</summary>
+        public static void ShowTrayBalloon(string title, string text, System.Windows.Forms.ToolTipIcon icon)
+        {
+            var app = Current as App;
+            if (app == null || app._tray == null) return;
+            app._tray.ShowBalloon(title, text, icon);
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             // 单实例检查：必须在 base.OnStartup 之前，避免二次实例做多余初始化

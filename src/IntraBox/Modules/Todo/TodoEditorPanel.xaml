@@ -96,7 +96,8 @@
                                 <ComboBoxItem Content="三"/><ComboBoxItem Content="四"/><ComboBoxItem Content="五"/>
                                 <ComboBoxItem Content="六"/>
                             </ComboBox>
-                            <TextBox x:Name="RemindNBox" Width="50" MinHeight="32" Margin="0,0,0,6" Visibility="Collapsed" Text="2" TextChanged="Field_Changed"/>
+                            <TextBox x:Name="RemindNBox" Style="{StaticResource NumTextBox}" MinHeight="32" Margin="0,0,0,6"
+                                     Visibility="Collapsed" Text="2" TextChanged="Field_Changed"/>
                         </WrapPanel>
                         <WrapPanel x:Name="RemindRepeatPanel">
                             <TextBlock Text="到点后共" VerticalAlignment="Center" Margin="0,0,8,6"/>

@@ -31,9 +31,10 @@ namespace IntraBox.Tests
             Assert.AreEqual("jobflow", next[8]);
             Assert.AreEqual("dirsize", next[9]);
             Assert.AreEqual("eyecare", next[10]);
-            Assert.AreEqual(11, next.Length);
+            Assert.AreEqual("fastcopy", next[11]);
+            Assert.AreEqual(12, next.Length);
 
-            int notes = 0, todo = 0, vault = 0, launcher = 0, workcal = 0, envvars = 0, jobflow = 0, dirsize = 0, eyecare = 0;
+            int notes = 0, todo = 0, vault = 0, launcher = 0, workcal = 0, envvars = 0, jobflow = 0, dirsize = 0, eyecare = 0, fastcopy = 0;
             for (int i = 0; i < next.Length; i++)
             {
                 if (next[i] == "notes") notes++;
@@ -45,6 +46,7 @@ namespace IntraBox.Tests
                 if (next[i] == "jobflow") jobflow++;
                 if (next[i] == "dirsize") dirsize++;
                 if (next[i] == "eyecare") eyecare++;
+                if (next[i] == "fastcopy") fastcopy++;
             }
             Assert.AreEqual(1, notes);
             Assert.AreEqual(1, todo);
@@ -55,12 +57,13 @@ namespace IntraBox.Tests
             Assert.AreEqual(1, jobflow);
             Assert.AreEqual(1, dirsize);
             Assert.AreEqual(1, eyecare);
+            Assert.AreEqual(1, fastcopy);
         }
 
         [TestMethod]
         public void AppendNewVisibleToolKeys_已含全部新key_原样返回()
         {
-            var current = new[] { "clipboard", "launcher", "todo", "notes", "vault", "workcal", "envvars", "jobflow", "dirsize", "eyecare", "screenshot" };
+            var current = new[] { "clipboard", "launcher", "todo", "notes", "vault", "workcal", "envvars", "jobflow", "dirsize", "eyecare", "fastcopy", "screenshot" };
             Assert.AreSame(current, ConfigManager.AppendNewVisibleToolKeys(current));
         }
 
@@ -91,6 +94,7 @@ namespace IntraBox.Tests
             Assert.AreEqual("jobflow", next[7]);
             Assert.AreEqual("dirsize", next[8]);
             Assert.AreEqual("eyecare", next[9]);
+            Assert.AreEqual("fastcopy", next[10]);
         }
 
         [TestMethod]

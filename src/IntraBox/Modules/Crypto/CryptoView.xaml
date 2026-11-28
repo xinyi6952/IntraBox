@@ -51,7 +51,7 @@
             <TextBlock Text="签名" VerticalAlignment="Center" Margin="0,4,8,0"
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        ToolTip="RSA 验签时填写 Base64 签名"/>
-            <TextBox x:Name="SignBox" Grid.Column="1" MinHeight="28" TextWrapping="Wrap"
+            <TextBox x:Name="SignBox" Grid.Column="1" MinHeight="32" TextWrapping="Wrap"
                      FontFamily="Consolas"/>
         </Grid>
 

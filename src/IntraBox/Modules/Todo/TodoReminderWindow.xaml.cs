@@ -84,6 +84,7 @@ namespace IntraBox.Modules.Todo
             {
                 if (StopBtn != null) StopBtn.Visibility = Visibility.Collapsed;
                 if (SnoozeBtn != null) SnoozeBtn.Visibility = Visibility.Collapsed;
+                if (ActionBar != null) ActionBar.Visibility = Visibility.Collapsed;
                 if (CaptionCloseBtn != null) CaptionCloseBtn.ToolTip = "关闭";
             }
         }

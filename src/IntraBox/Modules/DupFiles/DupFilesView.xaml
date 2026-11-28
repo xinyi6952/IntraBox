@@ -19,7 +19,7 @@
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
             <TextBlock Text="目录" VerticalAlignment="Center" Margin="0,0,8,0"
                        Foreground="{DynamicResource TextSecondaryBrush}"/>
-            <TextBox x:Name="DirBox" IsReadOnly="True" MinHeight="26"
+            <TextBox x:Name="DirBox" IsReadOnly="True" MinHeight="32"
                      ToolTip="当前要查找的目录"/>
         </DockPanel>
         <ProgressBar x:Name="Bar" Grid.Row="2" Height="8" Margin="0,0,0,8" Minimum="0" Maximum="100"/>

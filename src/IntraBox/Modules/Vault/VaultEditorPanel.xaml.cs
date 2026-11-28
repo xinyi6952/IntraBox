@@ -1,16 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.IO;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using IntraBox.Controls;
 using IntraBox.Core;
-using Microsoft.Win32;
 
 namespace IntraBox.Modules.Vault
 {
@@ -19,21 +14,29 @@ namespace IntraBox.Modules.Vault
         private bool _loading;
         private bool _dirty;
         private bool _readOnly;
+        private bool _masked;
+        private bool _showSecret;
+        private bool _revealed;
+        private string _entryId;
+        private string _account = "";
+        private string _password = "";
+        private string _accountEnc;
+        private string _passwordEnc;
         private VaultItem _item;
         private VaultBody _body;
-        private bool _revealed;
         private byte[] _key;
-        private readonly ObservableCollection<VaultRowVm> _rows = new ObservableCollection<VaultRowVm>();
+        private bool _osUnlocked;
         private DispatcherTimer _saveTimer;
 
         public event EventHandler Saved;
         public event EventHandler CloseRequested;
+        /// <summary>需要 Windows 账户验证时由宿主处理；返回 true 表示已通过。</summary>
+        public Func<bool> OsUnlockHandler { get; set; }
 
         public VaultEditorPanel()
         {
             _loading = true;
             InitializeComponent();
-            RowList.ItemsSource = _rows;
             _saveTimer = new DispatcherTimer();
             _saveTimer.Tick += (s, e) => { _saveTimer.Stop(); Persist(false, false); };
             Unloaded += (s, e) =>
@@ -56,6 +59,16 @@ namespace IntraBox.Modules.Vault
             get { return _item != null ? _item.Uid : null; }
         }
 
+        public string CurrentEntryId
+        {
+            get { return _entryId; }
+        }
+
+        public byte[] CurrentKey
+        {
+            get { return _key; }
+        }
+
         public bool AutoSaveChecked
         {
             get { return AutoSaveCheck != null && AutoSaveCheck.IsChecked == true; }
@@ -76,54 +89,112 @@ namespace IntraBox.Modules.Vault
             return _dirty;
         }
 
-        public void FlushNow()
+        public bool FlushNow()
         {
-            Persist(true);
+            return Persist(true);
         }
 
-        /// <summary>托盘静默卸载：落盘失败只写状态、不弹框。</summary>
         public void FlushSilent()
         {
             if (_saveTimer != null) _saveTimer.Stop();
             Persist(false, false);
         }
 
-        public void LoadItem(VaultItem item)
+        public void ForgetSession()
+        {
+            _key = null;
+            _osUnlocked = false;
+            _revealed = false;
+            _showSecret = false;
+            if (_masked)
+            {
+                _account = "";
+                _password = "";
+            }
+            PushBoxes();
+        }
+
+        public void MarkOsUnlocked()
+        {
+            _osUnlocked = true;
+            _revealed = true;
+            UpdatePwdUi();
+        }
+
+        public void LoadNew(VaultItem category, byte[] sessionKey)
         {
             _loading = true;
-            _item = item;
-            _body = item != null ? VaultStore.LoadBody(item.Uid) : VaultStore.NewEmptyBody();
+            _entryId = Guid.NewGuid().ToString("N");
+            _item = category;
+            _body = category != null ? VaultStore.LoadBody(category.Uid) : VaultStore.NewEmptyBody();
             if (_body.Entries == null) _body.Entries = new List<VaultEntry>();
-            TitleBox.Text = item != null ? (item.Title ?? "") : "";
+            _account = "";
+            _password = "";
+            _accountEnc = null;
+            _passwordEnc = null;
+            _masked = false;
+            _showSecret = false;
+            _key = sessionKey;
+            _revealed = sessionKey != null || _osUnlocked;
+            TitleBox.Text = category != null ? (category.Title ?? "") : "";
+            PlatformBox.Text = "";
+            UrlBox.Text = "";
             RemarkBox.Text = _body.Remark ?? "";
-            _revealed = false;
-            _key = null;
-            RebuildRows();
             _dirty = false;
-            _readOnly = item != null && item.ReadOnly;
+            _readOnly = category != null && category.ReadOnly;
             if (ReadOnlyCheck != null) ReadOnlyCheck.IsChecked = _readOnly;
             _loading = false;
-            ApplyEditorLock();
+            ApplyLock();
+            PushBoxes();
             UpdatePwdUi();
             UpdateSaveHint();
         }
 
-        public void ForgetSession()
+        public void LoadEntry(VaultItem category, string entryId, byte[] sessionKey)
         {
-            _key = null;
-            _revealed = false;
-        }
-
-        private void RebuildRows()
-        {
-            _rows.Clear();
-            if (_body != null && _body.Entries != null)
+            _loading = true;
+            _item = category;
+            _body = category != null ? VaultStore.LoadBody(category.Uid) : VaultStore.NewEmptyBody();
+            if (_body.Entries == null) _body.Entries = new List<VaultEntry>();
+            VaultEntry found = FindEntry(_body, entryId);
+            if (found == null)
             {
-                for (int i = 0; i < _body.Entries.Count; i++)
-                    _rows.Add(VaultRowVm.From(_body.Entries[i], _revealed));
+                _loading = false;
+                LoadNew(category, sessionKey);
+                return;
             }
-            if (_rows.Count == 0)
-                _rows.Add(VaultRowVm.Blank(_revealed));
+            VaultText.NormalizeEntry(found);
+            _entryId = found.Id;
+            _masked = found.Masked;
+            _accountEnc = found.AccountEnc;
+            _passwordEnc = found.PasswordEnc;
+            _account = found.Account ?? "";
+            _password = found.Password ?? "";
+            _showSecret = false;
+            _key = sessionKey;
+            _revealed = sessionKey != null || (_osUnlocked && !VaultText.UsesLegacyCipher(found));
+            if (_masked && _revealed)
+            {
+                var copy = VaultText.CopyEntry(found);
+                string err;
+                if (VaultText.TryReveal(copy, sessionKey, out err))
+                {
+                    _account = copy.Account ?? "";
+                    _password = copy.Password ?? "";
+                }
+            }
+            TitleBox.Text = category != null ? (category.Title ?? "") : "";
+            PlatformBox.Text = VaultText.FormatPlatforms(found.Platforms);
+            UrlBox.Text = found.Url ?? "";
+            RemarkBox.Text = _body.Remark ?? "";
+            _dirty = false;
+            _readOnly = category != null && category.ReadOnly;
+            if (ReadOnlyCheck != null) ReadOnlyCheck.IsChecked = _readOnly;
+            _loading = false;
+            ApplyLock();
+            PushBoxes();
+            UpdatePwdUi();
+            UpdateSaveHint();
         }
 
         private void SaveCommand_Executed(object sender, ExecutedRoutedEventArgs e)
@@ -164,10 +235,71 @@ namespace IntraBox.Modules.Vault
             MarkDirty();
         }
 
-        private void RowField_Changed(object sender, TextChangedEventArgs e)
+        private void Account_Changed(object sender, TextChangedEventArgs e)
         {
-            if (_loading) return;
+            if (_loading || AccountBox == null || AccountBox.IsReadOnly) return;
+            _account = AccountBox.Text ?? "";
             MarkDirty();
+        }
+
+        private void Password_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (_loading || PasswordBox == null || PasswordBox.IsReadOnly) return;
+            _password = PasswordBox.Text ?? "";
+            MarkDirty();
+        }
+
+        private void Show_Click(object sender, RoutedEventArgs e)
+        {
+            if (_showSecret)
+            {
+                _showSecret = false;
+                PushBoxes();
+                return;
+            }
+            if (_masked && !_revealed)
+            {
+                if (!EnsureVerified(false)) return;
+            }
+            _showSecret = true;
+            PushBoxes();
+        }
+
+        private void Enc_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loading || _readOnly) return;
+            bool next = EncCheck != null && EncCheck.IsChecked == true;
+            if (next)
+            {
+                if (!EnsureVerified(true))
+                {
+                    SetEncChecked(false);
+                    return;
+                }
+                PullVisible();
+                _masked = true;
+                SealCurrent();
+                _showSecret = false;
+                PushBoxes();
+                MarkDirty();
+                SetHint("已加密。保存后落盘为密文。");
+                return;
+            }
+            if (_masked && !_revealed)
+            {
+                if (!EnsureVerified(false))
+                {
+                    SetEncChecked(true);
+                    return;
+                }
+            }
+            _masked = false;
+            _accountEnc = null;
+            _passwordEnc = null;
+            _showSecret = true;
+            PushBoxes();
+            MarkDirty();
+            SetHint("已取消加密。保存后才会把明文写回磁盘。");
         }
 
         private void AutoSave_Changed(object sender, RoutedEventArgs e)
@@ -196,7 +328,7 @@ namespace IntraBox.Modules.Vault
             _readOnly = next;
             _item.ReadOnly = _readOnly;
             VaultStore.SetReadOnly(_item.Uid, _readOnly);
-            ApplyEditorLock();
+            ApplyLock();
             if (_readOnly)
             {
                 if (_saveTimer != null) _saveTimer.Stop();
@@ -207,39 +339,6 @@ namespace IntraBox.Modules.Vault
             if (Saved != null) Saved(this, EventArgs.Empty);
         }
 
-        private void ApplyEditorLock()
-        {
-            bool edit = !_readOnly;
-            if (TitleBox != null) TitleBox.IsReadOnly = _readOnly;
-            if (RemarkBox != null) RemarkBox.IsReadOnly = _readOnly;
-            if (AddRowBtn != null) AddRowBtn.IsEnabled = edit;
-            if (ImportBtn != null) ImportBtn.IsEnabled = edit;
-            if (PwdBtn != null) PwdBtn.IsEnabled = edit;
-            if (SaveBtn != null) SaveBtn.IsEnabled = edit;
-            if (SaveCloseBtn != null) SaveCloseBtn.IsEnabled = edit;
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                _rows[i].EditorLocked = _readOnly;
-                _rows[i].RaiseLock();
-            }
-        }
-
-        private void MarkDirty()
-        {
-            if (_readOnly) return;
-            _dirty = true;
-            UpdateSaveHint();
-            KickSave();
-        }
-
-        private void KickSave()
-        {
-            if (!AutoSaveEnabled) return;
-            _saveTimer.Stop();
-            _saveTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.CurrentHistoryPersistDelayMs());
-            _saveTimer.Start();
-        }
-
         private bool Persist(bool showOk)
         {
             return Persist(showOk, true);
@@ -247,502 +346,337 @@ namespace IntraBox.Modules.Vault
 
         private bool Persist(bool showOk, bool alertOnError)
         {
-            if (_item == null) return false;
             if (_readOnly) return true;
-            CollectToBody();
-            byte[] key = _key;
-            _item.Title = (TitleBox.Text ?? "").Trim();
-            if (_item.Title.Length == 0)
-                _item.Title = VaultStore.UniqueTitle(_item.Uid);
-            TitleBox.Text = _item.Title;
-            string err = VaultStore.SaveBody(_item, _body, key);
-            if (err != null)
+            if (_item == null && string.IsNullOrWhiteSpace(TitleBox.Text))
             {
-                SetStatus(err);
-                if (alertOnError)
-                    MessageBox.Show(err, "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Fail("请填写分类", alertOnError);
                 return false;
             }
+            PullVisible();
+            var entry = BuildEntry();
+            string valid = VaultText.ValidateEntry(entry);
+            if (valid != null)
+            {
+                Fail(valid, alertOnError);
+                return false;
+            }
+            string title = (TitleBox.Text ?? "").Trim();
+            if (title.Length == 0)
+                title = VaultStore.UniqueTitle(_item != null ? _item.Uid : null);
+
+            VaultItem other = FindOtherByTitle(title);
+            if (other != null)
+                return MoveTo(other, entry, showOk, alertOnError);
+
+            if (_item == null)
+            {
+                _item = VaultItem.CreateNew(title);
+                VaultStore.Add(_item);
+                _body = VaultStore.LoadBody(_item.Uid);
+                if (_body.Entries == null) _body.Entries = new List<VaultEntry>();
+            }
+            _item.Title = title;
+            _loading = true;
+            TitleBox.Text = title;
+            _loading = false;
+            if (_body == null) _body = VaultStore.NewEmptyBody();
+            _body.Remark = RemarkBox.Text ?? "";
+            string revErr;
+            if (!RevealOthers(out revErr))
+            {
+                Fail(revErr ?? "解密失败", alertOnError);
+                return false;
+            }
+            Upsert(_body, entry);
+            string err = VaultStore.SaveBody(_item, _body, _key);
+            if (err != null)
+            {
+                Fail(err, alertOnError);
+                return false;
+            }
+            _entryId = entry.Id;
             _dirty = false;
             UpdateSaveHint();
-            if (showOk) SetStatus("已保存");
+            if (showOk) SetHint("已保存");
             if (Saved != null) Saved(this, EventArgs.Empty);
             return true;
         }
 
-        private void CollectToBody()
+        private bool MoveTo(VaultItem target, VaultEntry entry, bool showOk, bool alertOnError)
         {
-            if (_body == null) _body = VaultStore.NewEmptyBody();
-            _body.Remark = RemarkBox.Text ?? "";
-            var list = new List<VaultEntry>();
-            for (int i = 0; i < _rows.Count; i++)
-                list.Add(_rows[i].ToEntry());
-            _body.Entries = list;
+            if (target.ReadOnly)
+            {
+                Fail("目标分类已锁定", alertOnError);
+                return false;
+            }
+            var targetBody = VaultStore.LoadBody(target.Uid);
+            if (targetBody.Entries == null) targetBody.Entries = new List<VaultEntry>();
+            if (entry.Masked)
+            {
+                if (!EnsureVerified(false)) return false;
+                string revErr;
+                if (!VaultText.TryReveal(entry, _key, out revErr))
+                {
+                    Fail(revErr ?? "解密失败", alertOnError);
+                    return false;
+                }
+                try
+                {
+                    VaultText.PackForDisk(entry, null);
+                }
+                catch (Exception ex)
+                {
+                    Fail(ex.Message, alertOnError);
+                    return false;
+                }
+            }
+            else
+            {
+                entry.AccountEnc = null;
+                entry.PasswordEnc = null;
+                VaultText.NormalizeEntry(entry);
+            }
+            Upsert(targetBody, entry);
+            targetBody.Remark = RemarkBox.Text ?? "";
+            string err = VaultStore.SaveBody(target, targetBody, null);
+            if (err != null)
+            {
+                Fail(err, alertOnError);
+                return false;
+            }
+            if (_item != null && _item.Uid != target.Uid)
+            {
+                RemoveEntry(_body, entry.Id);
+                VaultStore.SaveBody(_item, _body, null);
+            }
+            _item = target;
+            _body = targetBody;
+            _key = null;
+            _revealed = _osUnlocked || !_masked;
+            _loading = true;
+            TitleBox.Text = target.Title ?? "";
+            _loading = false;
+            _dirty = false;
+            UpdatePwdUi();
+            UpdateSaveHint();
+            if (showOk) SetHint("已保存到分类「" + target.Title + "」");
+            if (Saved != null) Saved(this, EventArgs.Empty);
+            return true;
         }
 
-        private void AddRow_Click(object sender, RoutedEventArgs e)
+        private VaultEntry BuildEntry()
         {
-            if (_readOnly) return;
-            ClearDeleteConfirm(null);
-            _rows.Add(VaultRowVm.Blank(_revealed));
-            MarkDirty();
-        }
-
-        private void CopyAll_Click(object sender, RoutedEventArgs e)
-        {
-            string text, err;
-            if (!TryBuildPlaintext(out text, out err))
+            var e = new VaultEntry
             {
-                if (!string.IsNullOrEmpty(err)) SetStatus(err);
-                return;
-            }
-            if (!VaultClipboard.TryCopy(text, out err))
-            {
-                SetStatus(err ?? "复制失败");
-                return;
-            }
-            SetStatus("已复制全部账号密码");
-        }
-
-        private void Export_Click(object sender, RoutedEventArgs e)
-        {
-            string text, err;
-            if (!TryBuildPlaintext(out text, out err))
-            {
-                if (!string.IsNullOrEmpty(err)) SetStatus(err);
-                return;
-            }
-            var dlg = new SaveFileDialog
-            {
-                Filter = "文本|*.txt|所有文件|*.*",
-                FileName = VaultText.SafeFileName(TitleBox != null ? TitleBox.Text : null) + ".txt"
+                Id = string.IsNullOrEmpty(_entryId) ? Guid.NewGuid().ToString("N") : _entryId,
+                Platforms = VaultText.ParsePlatforms(PlatformBox != null ? PlatformBox.Text : ""),
+                Url = UrlBox != null ? UrlBox.Text : "",
+                Account = _account ?? "",
+                Password = _password ?? "",
+                Masked = _masked,
+                AccountEnc = _accountEnc,
+                PasswordEnc = _passwordEnc
             };
-            if (dlg.ShowDialog(OwnerWin()) != true) return;
-            try
-            {
-                File.WriteAllText(dlg.FileName, text, new UTF8Encoding(true));
-                SetStatus("已导出");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("导出失败：" + ex.Message, "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            _entryId = e.Id;
+            return e;
         }
 
-        private void Import_Click(object sender, RoutedEventArgs e)
+        /// <summary>保存时其它加密行先解开再按明文重封，避免空账号覆盖密文。</summary>
+        private bool RevealOthers(out string error)
         {
-            if (_readOnly) return;
-            var dlg = new OpenFileDialog { Filter = "文本|*.txt|所有文件|*.*" };
-            if (dlg.ShowDialog(OwnerWin()) != true) return;
-            string check;
-            if (!SizeLimits.TryCheckFile(dlg.FileName, out check))
-            {
-                MessageBox.Show(check, "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-            string text;
-            try
-            {
-                text = File.ReadAllText(dlg.FileName, Encoding.UTF8);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("读取失败：" + ex.Message, "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-            int n = ImportEntries(VaultText.ParseExport(text));
-            if (n == 0) SetStatus("没有可导入的账号密码");
-            else SetStatus("已导入 " + n + " 条");
-        }
-
-        public bool TryBuildPlaintext(out string text, out string error)
-        {
-            text = null;
             error = null;
-            if (HasMaskedRow() && !EnsureVerified(false))
+            if (_body == null || _body.Entries == null) return true;
+            for (int i = 0; i < _body.Entries.Count; i++)
             {
-                error = "加密行需先验证查看密码";
-                return false;
-            }
-            var list = new List<VaultEntry>();
-            for (int i = 0; i < _rows.Count; i++)
-                list.Add(_rows[i].ToEntry());
-            text = VaultText.CopyAll(list);
-            if (string.IsNullOrEmpty(text))
-            {
-                error = "没有可复制的账号密码";
-                return false;
+                var row = _body.Entries[i];
+                if (row == null || row.Id == _entryId || !row.Masked) continue;
+                if (!VaultText.TryReveal(row, _key, out error)) return false;
             }
             return true;
         }
 
-        public int ImportEntries(IList<VaultEntry> entries)
+        private void SealCurrent()
         {
-            if (_readOnly) return 0;
-            if (entries == null || entries.Count == 0) return 0;
-            if (_rows.Count == 1 && !VaultText.IsKept(_rows[0].ToEntry()))
-                _rows.Clear();
-            int n = 0;
-            for (int i = 0; i < entries.Count; i++)
-            {
-                var e = entries[i];
-                if (e == null) continue;
-                e.Masked = false;
-                e.AccountEnc = null;
-                e.PasswordEnc = null;
-                if (string.IsNullOrEmpty(e.Id)) e.Id = Guid.NewGuid().ToString("N");
-                _rows.Add(VaultRowVm.From(e, _revealed));
-                n++;
-            }
-            if (_rows.Count == 0)
-                _rows.Add(VaultRowVm.Blank(_revealed));
-            if (n > 0) MarkDirty();
-            return n;
+            var e = BuildEntry();
+            e.Masked = true;
+            VaultText.SealFields(e, null);
+            _accountEnc = e.AccountEnc;
+            _passwordEnc = e.PasswordEnc;
         }
 
-        public string CurrentTitle
+        private void PullVisible()
         {
-            get { return TitleBox != null ? TitleBox.Text : null; }
+            if (AccountBox != null && !AccountBox.IsReadOnly)
+                _account = AccountBox.Text ?? "";
+            if (PasswordBox != null && !PasswordBox.IsReadOnly)
+                _password = PasswordBox.Text ?? "";
         }
 
-        private bool HasMaskedRow()
-        {
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                if (_rows[i].Masked) return true;
-            }
-            return false;
-        }
-
-        private void DelRow_Click(object sender, RoutedEventArgs e)
-        {
-            if (_readOnly) return;
-            var row = RowFromSender(sender);
-            if (row == null) return;
-            if (!row.ConfirmingDelete)
-            {
-                ClearDeleteConfirm(row);
-                row.ConfirmingDelete = true;
-                row.RaiseDeleteConfirm();
-                SetStatus("再点一次确认删除");
-                return;
-            }
-            _rows.Remove(row);
-            if (_rows.Count == 0)
-                _rows.Add(VaultRowVm.Blank(_revealed));
-            MarkDirty();
-            SetStatus("已删除该行");
-        }
-
-        private void ClearDeleteConfirm(VaultRowVm keep)
-        {
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                var r = _rows[i];
-                if (r == keep || !r.ConfirmingDelete) continue;
-                r.ConfirmingDelete = false;
-                r.RaiseDeleteConfirm();
-            }
-        }
-
-        private void Mask_Click(object sender, RoutedEventArgs e)
-        {
-            if (_loading || _readOnly) return;
-            var box = sender as CheckBox;
-            var row = box != null ? box.DataContext as VaultRowVm : null;
-            if (row == null) return;
-            if (box.IsChecked == true)
-            {
-                if (!EnsureVerified(true))
-                {
-                    RevertMask(box, row, false);
-                    return;
-                }
-                row.Masked = true;
-                SealRow(row);
-                row.RaiseLock();
-                MarkDirty();
-                SetStatus("已加密该行");
-                return;
-            }
-            if (!EnsureVerified(false))
-            {
-                RevertMask(box, row, true);
-                return;
-            }
-            row = FindRow(row.Id) ?? row;
-            row.Masked = false;
-            row.AccountEnc = null;
-            row.PasswordEnc = null;
-            row.RaiseLock();
-            MarkDirty();
-            SetStatus("已改为明文");
-        }
-
-        private void RevertMask(CheckBox box, VaultRowVm row, bool masked)
+        private void PushBoxes()
         {
             _loading = true;
-            row.Masked = masked;
-            box.IsChecked = masked;
+            bool hideAccount = _masked && !_showSecret;
+            if (AccountBox != null)
+            {
+                AccountBox.Text = hideAccount ? "••••••••" : (_account ?? "");
+                AccountBox.IsReadOnly = _readOnly || hideAccount;
+            }
+            if (PasswordBox != null)
+            {
+                PasswordBox.Text = _showSecret ? (_password ?? "") : "••••••••";
+                PasswordBox.IsReadOnly = _readOnly || !_showSecret;
+            }
+            if (ShowBtn != null) ShowBtn.Content = _showSecret ? "隐藏" : "显示";
+            SetEncChecked(_masked);
             _loading = false;
-            row.RaiseLock();
+        }
+
+        private void SetEncChecked(bool on)
+        {
+            _loading = true;
+            if (EncCheck != null) EncCheck.IsChecked = on;
+            _loading = false;
+        }
+
+        private void ApplyLock()
+        {
+            bool edit = !_readOnly;
+            if (TitleBox != null) TitleBox.IsReadOnly = _readOnly;
+            if (PlatformBox != null) PlatformBox.IsReadOnly = _readOnly;
+            if (UrlBox != null) UrlBox.IsReadOnly = _readOnly;
+            if (RemarkBox != null) RemarkBox.IsReadOnly = _readOnly;
+            if (EncCheck != null) EncCheck.IsEnabled = edit;
+            if (SaveBtn != null) SaveBtn.IsEnabled = edit;
+            if (SaveCloseBtn != null) SaveCloseBtn.IsEnabled = edit;
+            PushBoxes();
         }
 
         private bool EnsureVerified(bool forEncrypt)
         {
-            if (_revealed && _key != null) return true;
-            if (_body != null && _body.HasPassword)
-                return TryVerifyPassword();
             if (forEncrypt)
-                return TrySetPassword();
-            SetStatus("尚未设置查看密码");
-            return false;
+            {
+                _revealed = true;
+                return true;
+            }
+            if (_revealed && (_osUnlocked || _key != null)) return true;
+
+            bool legacy = (!string.IsNullOrEmpty(_accountEnc) && !VaultCrypto.IsDpapiCipher(_accountEnc))
+                || (!string.IsNullOrEmpty(_passwordEnc) && !VaultCrypto.IsDpapiCipher(_passwordEnc));
+            if (legacy)
+                return TryMigrateLegacy();
+
+            if (_osUnlocked) 
+            {
+                _revealed = true;
+                return true;
+            }
+            if (OsUnlockHandler != null)
+            {
+                if (!OsUnlockHandler()) return false;
+            }
+            else if (!WindowsAuthHelper.TryVerifyInteractive(OwnerWin(),
+                "请输入当前 Windows 登录密码，以查看加密内容。"))
+            {
+                return false;
+            }
+            _osUnlocked = true;
+            _revealed = true;
+            if (_masked)
+            {
+                var probe = new VaultEntry
+                {
+                    Masked = true,
+                    AccountEnc = _accountEnc,
+                    PasswordEnc = _passwordEnc
+                };
+                string err;
+                if (!VaultText.TryReveal(probe, null, out err))
+                {
+                    AppDialog.Warn(err ?? "解密失败", "IntraBox");
+                    return false;
+                }
+                _account = probe.Account ?? "";
+                _password = probe.Password ?? "";
+            }
+            UpdatePwdUi();
+            SetHint("已验证 Windows 账户");
+            return true;
         }
 
-        private void Password_Click(object sender, RoutedEventArgs e)
-        {
-            if (_readOnly) return;
-            if (_body != null && _body.HasPassword)
-                TryChangePassword();
-            else
-                TrySetPassword();
-        }
-
-        private bool TryVerifyPassword()
+        private bool TryMigrateLegacy()
         {
             if (_body == null || !_body.HasPassword)
             {
-                SetStatus("尚未设置查看密码");
+                SetHint("旧加密数据缺少查看密码，无法解密");
                 return false;
             }
             byte[] key;
             if (!VaultPasswordWindow.TryUnlock(OwnerWin(), _body.SaltBytes(), _body.Verifier, out key))
                 return false;
-            string err;
-            if (!RevealAllRows(key, out err))
+            if (_body.Entries != null)
             {
-                MessageBox.Show(err ?? "验证失败", "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return false;
-            }
-            UpdatePwdUi();
-            SetStatus("已验证查看密码");
-            return true;
-        }
-
-        private bool RevealAllRows(byte[] key, out string error)
-        {
-            error = null;
-            if (key == null)
-            {
-                error = "请先验证查看密码";
-                return false;
-            }
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                var row = _rows[i];
-                string keepAcc = row.Account;
-                string keepPwd = row.Password;
-                var e = row.ToEntry();
-                if (!VaultText.TryReveal(e, key, out error))
-                    return false;
-                if (string.IsNullOrEmpty(keepAcc))
-                    row.Account = e.Account ?? "";
-                if (string.IsNullOrEmpty(keepPwd))
-                    row.Password = e.Password ?? "";
-                row.Reveal = true;
-                row.RaiseLock();
-            }
-            _key = key;
-            _revealed = true;
-            return true;
-        }
-
-        private void SealRow(VaultRowVm row)
-        {
-            if (row == null || _key == null) return;
-            var e = row.ToEntry();
-            e.Masked = true;
-            VaultText.SealFields(e, _key);
-            row.AccountEnc = e.AccountEnc;
-            row.PasswordEnc = e.PasswordEnc;
-        }
-
-        private void SealMaskedRows()
-        {
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                if (_rows[i].Masked)
-                    SealRow(_rows[i]);
-            }
-        }
-
-        private bool TrySetPassword()
-        {
-            byte[] salt, key;
-            string verifier;
-            if (!VaultPasswordWindow.TrySetNew(OwnerWin(), out salt, out key, out verifier))
-                return false;
-            if (_body == null) _body = VaultStore.NewEmptyBody();
-            VaultStore.ApplyPassword(_body, salt, key);
-            _key = key;
-            _revealed = true;
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                _rows[i].Reveal = true;
-                _rows[i].RaiseLock();
-            }
-            SealMaskedRows();
-            UpdatePwdUi();
-            MarkDirty();
-            SetStatus("已设置查看密码");
-            return true;
-        }
-
-        private void TryChangePassword()
-        {
-            if (_body == null || !_body.HasPassword) return;
-            byte[] salt, key, oldKey;
-            string verifier;
-            if (!VaultPasswordWindow.TryChange(OwnerWin(), _body.SaltBytes(), _body.Verifier,
-                    out salt, out key, out verifier, out oldKey))
-                return;
-            if (!_revealed)
-            {
-                string err;
-                if (!RevealAllRows(oldKey ?? _key, out err))
+                for (int i = 0; i < _body.Entries.Count; i++)
                 {
-                    MessageBox.Show(err ?? "验证失败", "IntraBox", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
+                    string err;
+                    if (!VaultText.TryReveal(_body.Entries[i], key, out err))
+                    {
+                        AppDialog.Warn(err ?? "解密失败", "IntraBox");
+                        return false;
+                    }
+                    if (_body.Entries[i] != null && _body.Entries[i].Masked)
+                        VaultText.SealFields(_body.Entries[i], null);
                 }
             }
-            VaultStore.ApplyPassword(_body, salt, key);
-            _key = key;
+            if (_masked)
+            {
+                var probe = new VaultEntry
+                {
+                    Masked = true,
+                    AccountEnc = _accountEnc,
+                    PasswordEnc = _passwordEnc
+                };
+                string err2;
+                if (VaultText.TryReveal(probe, key, out err2))
+                {
+                    _account = probe.Account ?? "";
+                    _password = probe.Password ?? "";
+                    SealCurrent();
+                }
+            }
+            _body.Salt = null;
+            _body.Verifier = null;
+            _key = null;
+            _osUnlocked = true;
             _revealed = true;
-            SealMaskedRows();
             UpdatePwdUi();
             MarkDirty();
-            Persist(true);
-            SetStatus("已修改查看密码");
+            SetHint("已迁到 Windows 账户加密");
+            return true;
         }
 
-        private void SecretCell_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        private void MarkDirty()
         {
-            var fe = sender as FrameworkElement;
-            var row = fe != null ? fe.DataContext as VaultRowVm : null;
-            if (row == null || !row.Masked) return;
-            SetStatus("取消勾选「加密」后可查看并编辑明文");
-        }
-
-        private void CopyBtn_Click(object sender, RoutedEventArgs e)
-        {
-            var btn = sender as Button;
-            if (btn == null || btn.ContextMenu == null) return;
-            btn.ContextMenu.DataContext = btn.DataContext;
-            btn.ContextMenu.PlacementTarget = btn;
-            btn.ContextMenu.Placement = PlacementMode.Bottom;
-            btn.ContextMenu.IsOpen = true;
-        }
-
-        private void CopyAp_Click(object sender, RoutedEventArgs e)
-        {
-            CopyRow(RowFromSender(sender), false, true, true);
-        }
-
-        private void CopyPap_Click(object sender, RoutedEventArgs e)
-        {
-            CopyRow(RowFromSender(sender), true, true, true);
-        }
-
-        private void CopyA_Click(object sender, RoutedEventArgs e)
-        {
-            CopyRow(RowFromSender(sender), false, true, false);
-        }
-
-        private void CopyP_Click(object sender, RoutedEventArgs e)
-        {
-            CopyRow(RowFromSender(sender), false, false, true);
-        }
-
-        private void CopyNewRow_Click(object sender, RoutedEventArgs e)
-        {
-            if (_readOnly) return;
-            var src = RowFromSender(sender);
-            if (src == null) return;
-            ClearDeleteConfirm(null);
-            var neu = VaultRowVm.Blank(_revealed);
-            neu.PlatformsText = src.PlatformsText ?? "";
-            neu.Url = src.Url ?? "";
-            neu.Account = "";
-            neu.Password = "";
-            neu.Masked = false;
-            int idx = _rows.IndexOf(src);
-            if (idx >= 0) _rows.Insert(idx + 1, neu);
-            else _rows.Add(neu);
-            MarkDirty();
-            SetStatus("已复制新增一行");
-        }
-
-        private void CopyRow(VaultRowVm row, bool withPlat, bool acc, bool pwd)
-        {
-            if (row == null) return;
-            if (row.Masked && !_revealed)
-            {
-                if (!EnsureVerified(false))
-                {
-                    SetStatus("加密行需先验证查看密码才能复制");
-                    return;
-                }
-                row = FindRow(row.Id);
-                if (row == null) return;
-            }
-            string text;
-            if (withPlat || (acc && pwd))
-                text = VaultText.CopyRecord(VaultText.ParsePlatforms(row.PlatformsText), row.Url, row.Account, row.Password);
-            else if (acc)
-                text = row.Account ?? "";
-            else
-                text = row.Password ?? "";
-            string err;
-            if (!VaultClipboard.TryCopy(text, out err))
-            {
-                SetStatus(err ?? "复制失败");
-                return;
-            }
-            if (withPlat) SetStatus("已复制平台与账号密码");
-            else if (acc && pwd) SetStatus("已复制账号密码");
-            else if (acc) SetStatus("已复制账号");
-            else SetStatus("已复制密码");
-        }
-
-        private VaultRowVm FindRow(string id)
-        {
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                if (_rows[i].Id == id) return _rows[i];
-            }
-            return null;
-        }
-
-        private static VaultRowVm RowFromSender(object sender)
-        {
-            var fe = sender as FrameworkElement;
-            if (fe == null) return null;
-            var row = fe.DataContext as VaultRowVm;
-            if (row != null) return row;
-            return fe.Tag as VaultRowVm;
+            if (_readOnly || _loading) return;
+            _dirty = true;
+            UpdateSaveHint();
+            if (!AutoSaveEnabled) return;
+            _saveTimer.Stop();
+            _saveTimer.Interval = TimeSpan.FromMilliseconds(AppSettings.CurrentHistoryPersistDelayMs());
+            _saveTimer.Start();
         }
 
         private void UpdatePwdUi()
         {
-            bool hasPwd = _body != null && _body.HasPassword;
-            if (PwdBtn != null)
-                PwdBtn.Content = hasPwd ? "修改查看密码" : "设置查看密码";
-            if (LockHint != null)
-            {
-                if (!hasPwd) LockHint.Text = "未勾选加密的行明文保存";
-                else if (_revealed) LockHint.Text = "已验证查看密码";
-                else LockHint.Text = "加密行需验证查看密码后才能查看";
-            }
+            if (LockHint == null) return;
+            bool legacy = _body != null && _body.HasPassword;
+            if (legacy && !_revealed)
+                LockHint.Text = "本分类仍有旧查看密码加密的数据；首次显示时会解锁并迁到 Windows 账户加密。";
+            else if (_masked && !_revealed)
+                LockHint.Text = "已加密。显示或复制前需验证当前 Windows 登录密码。密文绑定本机用户，换账户无法解密。";
+            else if (_masked && _revealed)
+                LockHint.Text = "已验证。显示只在这次打开账号备忘期间有效。";
+            else
+                LockHint.Text = "未加密的账号明文保存。显示密码不会写盘。勾选加密后用本机 Windows 账户保护。";
         }
 
         private void UpdateSaveHint()
@@ -752,131 +686,72 @@ namespace IntraBox.Modules.Vault
             else SaveHint.Text = _dirty ? "未保存" : "已保存";
         }
 
-        private void SetStatus(string text)
+        private void SetHint(string text)
         {
-            if (StatusText != null)
-                FormHint.Apply(StatusText, text);
+            if (LockHint != null && !string.IsNullOrEmpty(text))
+                FormHint.Apply(LockHint, text);
+        }
+
+        private void Fail(string text, bool alert)
+        {
+            SetHint(text);
+            if (alert)
+                AppDialog.Warn(text, "IntraBox");
+        }
+
+        private VaultItem FindOtherByTitle(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return null;
+            var items = VaultStore.Snapshot();
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                if (it == null) continue;
+                if (_item != null && it.Uid == _item.Uid) continue;
+                if (string.Equals((it.Title ?? "").Trim(), title.Trim(), StringComparison.CurrentCultureIgnoreCase))
+                    return it;
+            }
+            return null;
+        }
+
+        private static VaultEntry FindEntry(VaultBody body, string id)
+        {
+            if (body == null || body.Entries == null || string.IsNullOrEmpty(id)) return null;
+            for (int i = 0; i < body.Entries.Count; i++)
+            {
+                var e = body.Entries[i];
+                if (e != null && e.Id == id) return e;
+            }
+            return null;
+        }
+
+        private static void Upsert(VaultBody body, VaultEntry entry)
+        {
+            if (body.Entries == null) body.Entries = new List<VaultEntry>();
+            for (int i = 0; i < body.Entries.Count; i++)
+            {
+                if (body.Entries[i] != null && body.Entries[i].Id == entry.Id)
+                {
+                    body.Entries[i] = entry;
+                    return;
+                }
+            }
+            body.Entries.Add(entry);
+        }
+
+        private static void RemoveEntry(VaultBody body, string id)
+        {
+            if (body == null || body.Entries == null) return;
+            for (int i = body.Entries.Count - 1; i >= 0; i--)
+            {
+                if (body.Entries[i] != null && body.Entries[i].Id == id)
+                    body.Entries.RemoveAt(i);
+            }
         }
 
         private Window OwnerWin()
         {
             return Window.GetWindow(this) ?? (Application.Current != null ? Application.Current.MainWindow : null);
-        }
-    }
-
-    public sealed class VaultRowVm : INotifyPropertyChanged
-    {
-        public event PropertyChangedEventHandler PropertyChanged;
-
-        public string Id { get; set; }
-        public string PlatformsText { get; set; }
-        public string Url { get; set; }
-        public string Account { get; set; }
-        public string Password { get; set; }
-        public string AccountEnc { get; set; }
-        public string PasswordEnc { get; set; }
-        public bool Masked { get; set; }
-        public bool Reveal { get; set; }
-        public bool ConfirmingDelete { get; set; }
-        public bool EditorLocked { get; set; }
-
-        public bool CanEditRow
-        {
-            get { return !EditorLocked; }
-        }
-
-        public bool SecretsEditable
-        {
-            get { return !Masked && !EditorLocked; }
-        }
-
-        public string AccountText
-        {
-            get { return SecretsEditable ? (Account ?? "") : "••••••••"; }
-            set
-            {
-                if (!SecretsEditable) return;
-                if (value == "••••••••") return;
-                Account = value;
-            }
-        }
-
-        public string PasswordText
-        {
-            get { return SecretsEditable ? (Password ?? "") : "••••••••"; }
-            set
-            {
-                if (!SecretsEditable) return;
-                if (value == "••••••••") return;
-                Password = value;
-            }
-        }
-
-        public void RaiseDeleteConfirm()
-        {
-            Raise("ConfirmingDelete");
-        }
-
-        public void RaiseLock()
-        {
-            Raise("SecretsEditable");
-            Raise("AccountText");
-            Raise("PasswordText");
-            Raise("Masked");
-            Raise("EditorLocked");
-            Raise("CanEditRow");
-        }
-
-        public VaultEntry ToEntry()
-        {
-            return new VaultEntry
-            {
-                Id = Id,
-                Platforms = VaultText.ParsePlatforms(PlatformsText),
-                Url = Url,
-                Account = Account,
-                Password = Password,
-                Masked = Masked,
-                AccountEnc = AccountEnc,
-                PasswordEnc = PasswordEnc
-            };
-        }
-
-        public static VaultRowVm Blank(bool reveal)
-        {
-            return new VaultRowVm
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                PlatformsText = "",
-                Url = "",
-                Account = "",
-                Password = "",
-                Reveal = reveal
-            };
-        }
-
-        public static VaultRowVm From(VaultEntry e, bool reveal)
-        {
-            if (e == null) return Blank(reveal);
-            VaultText.NormalizeEntry(e);
-            return new VaultRowVm
-            {
-                Id = e.Id,
-                PlatformsText = VaultText.FormatPlatforms(e.Platforms),
-                Url = e.Url ?? "",
-                Account = e.Account ?? "",
-                Password = e.Password ?? "",
-                AccountEnc = e.AccountEnc,
-                PasswordEnc = e.PasswordEnc,
-                Masked = e.Masked,
-                Reveal = reveal
-            };
-        }
-
-        private void Raise(string name)
-        {
-            var h = PropertyChanged;
-            if (h != null) h(this, new PropertyChangedEventArgs(name));
         }
     }
 }

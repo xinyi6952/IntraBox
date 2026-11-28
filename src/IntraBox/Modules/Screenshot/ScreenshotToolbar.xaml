@@ -179,7 +179,7 @@
                 <Button Style="{StaticResource ColorDot}" Background="#212121" Tag="#212121" ToolTip="黑" Click="Color_Click"/>
                 <TextBlock Text="粗细" VerticalAlignment="Center" Margin="10,0,6,0" FontSize="11"
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <ComboBox x:Name="WidthCombo" Width="72" Height="26" SelectedIndex="0" SelectionChanged="Width_Changed">
+                <ComboBox x:Name="WidthCombo" Width="72" MinHeight="32" SelectedIndex="0" SelectionChanged="Width_Changed">
                     <ComboBoxItem Content="细" Tag="2"/>
                     <ComboBoxItem Content="中" Tag="4"/>
                     <ComboBoxItem Content="粗" Tag="8"/>

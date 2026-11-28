@@ -195,6 +195,9 @@ namespace IntraBox.Modules.Todo
             var root = new Button();
             root.Margin = new Thickness(2);
             root.Padding = new Thickness(2);
+            root.Height = double.NaN;
+            root.MinHeight = 0;
+            root.MinWidth = 0;
             root.Tag = date;
             root.Click += CalDay_Click;
             root.HorizontalContentAlignment = HorizontalAlignment.Stretch;

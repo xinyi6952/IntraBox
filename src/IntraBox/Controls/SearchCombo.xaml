@@ -4,16 +4,16 @@
     <Grid x:Name="Root">
         <Border Background="{DynamicResource PanelBgBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1" CornerRadius="4" MinHeight="32">
+                BorderThickness="1" CornerRadius="10" MinHeight="32">
             <DockPanel>
-                <Button x:Name="ToggleBtn" DockPanel.Dock="Right" Width="28" MinWidth="28" MinHeight="30"
+                <Button x:Name="ToggleBtn" DockPanel.Dock="Right" Width="28" MinWidth="28" MinHeight="32"
                         Padding="0" BorderThickness="0" Focusable="False" Click="Toggle_Click"
                         Background="Transparent" ToolTip="打开列表">
                     <Path Data="M0,0 L7,0 3.5,5 Z" Fill="{DynamicResource TextSecondaryBrush}"
                           HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="None"/>
                 </Button>
                 <TextBox x:Name="Edit" BorderThickness="0" Background="Transparent"
-                         VerticalContentAlignment="Center" MinHeight="30"
+                         VerticalContentAlignment="Center" MinHeight="32"
                          TextChanged="Edit_TextChanged"
                          PreviewKeyDown="Edit_PreviewKeyDown"
                          GotKeyboardFocus="Edit_GotKeyboardFocus"
@@ -25,7 +25,7 @@
             <Border MinWidth="{Binding ActualWidth, ElementName=Root}" MaxHeight="280"
                     Background="{DynamicResource PanelBgBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="4" Margin="0,2,0,0">
+                    BorderThickness="1" CornerRadius="10" Margin="0,2,0,0">
                 <ListBox x:Name="List" BorderThickness="0" MaxHeight="276"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp">

@@ -25,6 +25,12 @@ namespace IntraBox.Modules.WorkCal
         public WorkCalView()
         {
             InitializeComponent();
+            if (BuiltinYearsHint != null)
+            {
+                BuiltinYearsHint.Text = "放假表随 IntraBox 升级内置（国务院通知公布后写入，当前含 "
+                    + WorkdayCnHolidays.YearsText()
+                    + "）。不联网拉取。没有内置的年份按周末休息，可点格子自己标放假/补班，保存在本机。";
+            }
             var now = DateTime.Now;
             _year = now.Year;
             _month = now.Month;

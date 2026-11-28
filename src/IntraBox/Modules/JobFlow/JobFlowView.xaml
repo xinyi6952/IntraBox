@@ -7,15 +7,17 @@
     <UserControl.Resources>
         <Style x:Key="JobCellText" TargetType="TextBlock" BasedOn="{StaticResource DataGridEllipsisText}"/>
         <Style x:Key="JobTabItem" TargetType="TabItem">
-            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="MinHeight" Value="32"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="bd" Background="{DynamicResource ButtonBgBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}" Margin="0,0,8,0"
+                                BorderThickness="0" CornerRadius="10"
+                                Padding="{TemplateBinding Padding}" Margin="0,0,8,0"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
                                               VerticalAlignment="Center" RecognizesAccessKey="True"
@@ -27,7 +29,6 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonFgBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
@@ -58,6 +59,7 @@
             </Setter>
         </Style>
         <Style x:Key="JobAutoGrowBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Height" Value="Auto"/>
             <Setter Property="VerticalContentAlignment" Value="Top"/>
             <Setter Property="AcceptsReturn" Value="True"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -120,7 +122,7 @@
                             <DataGridTemplateColumn Header="操作" Width="72">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="操作" Padding="8,2" MinHeight="26" MinWidth="56"
+                                        <Button Content="操作" Style="{StaticResource BarMenuButton}" MinWidth="56"
                                                 Click="RowOp_Click" Tag="{Binding}">
                                             <Button.ContextMenu>
                                                 <ContextMenu>
@@ -189,7 +191,7 @@
                             <DataGridTemplateColumn Header="操作" Width="72">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="操作" Padding="8,2" MinHeight="26" MinWidth="56"
+                                        <Button Content="操作" Style="{StaticResource BarMenuButton}" MinWidth="56"
                                                 Click="LibOp_Click" Tag="{Binding}">
                                             <Button.ContextMenu>
                                                 <ContextMenu>

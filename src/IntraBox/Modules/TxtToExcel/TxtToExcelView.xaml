@@ -86,7 +86,7 @@
                               Data="M10,2 L2,10 M2,5 L2,10 L7,10"/>
                     </Grid>
                 </Button>
-                <Button x:Name="CopyBtn" DockPanel.Dock="Right" Content="复制" Margin="0,0,8,0" Padding="8,2"
+                <Button x:Name="CopyBtn" DockPanel.Dock="Right" Content="复制" Margin="0,0,8,0"
                         Click="Copy_Click" ToolTip="复制预览表格。粘贴到 Excel / WPS 时已分列，文本列保留 00001 等原文"/>
                 <TextBlock Text="预览" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource TextSecondaryBrush}"/>

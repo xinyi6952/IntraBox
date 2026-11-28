@@ -210,8 +210,8 @@ namespace IntraBox.Controls
             IsHitTestVisible = true; // 遮罩拦截鼠标，避免加载中误操作
             var accent = TryBrush("AccentBrush") ?? Brushes.Orange;
             _accentBrush = accent;
-            var dim = TryBrush("WindowBgBrush") ?? new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B));
-            _overlay = MakeSemi(dim, 0.55);
+            var dim = TryBrush("WindowBgBrush") ?? new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));
+            _overlay = MakeSemi(dim, 0.42);
             _textBrush = TryBrush("TextPrimaryBrush") ?? Brushes.White;
             _arcPen = new Pen(accent, Stroke) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             _ringPen = new Pen(MakeSemi(accent, 0.25), Stroke);
@@ -234,6 +234,29 @@ namespace IntraBox.Controls
 
             double cx = size.Width / 2.0;
             double cy = size.Height / 2.0 - 10;
+            double ppd = WinCompatHelper.PixelsPerDip(this);
+
+            double textH = 0;
+            FormattedText ft = null;
+            if (!string.IsNullOrEmpty(_text))
+            {
+                ft = new FormattedText(
+                    _text,
+                    System.Globalization.CultureInfo.CurrentUICulture,
+                    FlowDirection.LeftToRight,
+                    new Typeface("Segoe UI"),
+                    14,
+                    _textBrush,
+                    ppd);
+                textH = ft.Height + 12;
+            }
+            double cancelH = _onCancel != null ? 36 : 0;
+            double cardW = Math.Max(148, (ft != null ? ft.Width : 0) + 48);
+            double cardH = 28 + Radius * 2 + textH + cancelH + 20;
+            var cardRect = new Rect(cx - cardW / 2, cy - Radius - 24, cardW, cardH);
+            var cardBrush = TryBrush("PanelBgBrush") ?? Brushes.White;
+            dc.DrawRoundedRectangle(cardBrush, null, cardRect, 16, 16);
+
             // 圆环 + 弧都以原点为中心，用变换平移/旋转，避免每帧克隆几何
             dc.PushTransform(new TranslateTransform(cx, cy));
             dc.DrawGeometry(null, _ringPen, _ring);
@@ -242,20 +265,11 @@ namespace IntraBox.Controls
             dc.Pop();
             dc.Pop();
 
-            double ppd = WinCompatHelper.PixelsPerDip(this);
-            double textBottom = cy + Radius + 8;
-            if (!string.IsNullOrEmpty(_text))
+            double textBottom = cy + Radius + 14;
+            if (ft != null)
             {
-                var ft = new FormattedText(
-                    _text,
-                    System.Globalization.CultureInfo.CurrentUICulture,
-                    FlowDirection.LeftToRight,
-                    new Typeface("Segoe UI"),
-                    13,
-                    _textBrush,
-                    ppd);
                 dc.DrawText(ft, new Point(cx - ft.Width / 2, textBottom));
-                textBottom += ft.Height + 10;
+                textBottom += ft.Height + 12;
             }
             if (_onCancel != null)
             {
@@ -263,12 +277,12 @@ namespace IntraBox.Controls
                     "取消",
                     System.Globalization.CultureInfo.CurrentUICulture,
                     FlowDirection.LeftToRight,
-                    new Typeface("Segoe UI"),
-                    13,
+                    new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                    15,
                     _accentBrush,
                     ppd);
                 double x = cx - cancel.Width / 2;
-                _cancelBounds = new Rect(x - 10, textBottom - 4, cancel.Width + 20, cancel.Height + 8);
+                _cancelBounds = new Rect(x - 16, textBottom - 6, cancel.Width + 32, cancel.Height + 14);
                 dc.DrawText(cancel, new Point(x, textBottom));
             }
             else

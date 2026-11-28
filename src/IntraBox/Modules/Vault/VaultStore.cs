@@ -10,7 +10,11 @@ namespace IntraBox.Modules.Vault
 {
     public static class VaultStore
     {
-        public const int IndexVersion = 1;
+        /// <summary>
+        /// 当前索引格式版本。加载时若文件 Version 落后：保留用户 Items 与各 body，
+        /// 只做结构兼容后回写为当前版本。禁止因版本落后 Reset / 删除用户分类目录。
+        /// </summary>
+        public const int IndexVersion = 3;
         public const int BodyVersion = 1;
 
         private static readonly object _sync = new object();
@@ -149,6 +153,11 @@ namespace IntraBox.Modules.Vault
             }
         }
 
+        public static bool IsSampleUid(string uid)
+        {
+            return uid == SampleMultiAccountUid || uid == SampleMultiPlatformUid;
+        }
+
         public static void Delete(string uid)
         {
             if (string.IsNullOrEmpty(uid)) return;
@@ -157,7 +166,8 @@ namespace IntraBox.Modules.Vault
             {
                 int i = IndexOfLocked(uid);
                 if (i < 0) return;
-                if (_items[i].ReadOnly) return;
+                // 示例可删；用户锁定的不可删
+                if (_items[i].ReadOnly && !IsSampleUid(uid)) return;
                 _items.RemoveAt(i);
                 try
                 {
@@ -172,10 +182,15 @@ namespace IntraBox.Modules.Vault
 
         public static string UniqueTitle(string exceptUid)
         {
+            return UniqueTitleFrom(VaultText.DefaultTitle, exceptUid);
+        }
+
+        public static string UniqueTitleFrom(string preferred, string exceptUid)
+        {
             EnsureLoaded();
             lock (_sync)
             {
-                string baseTitle = VaultText.DefaultTitle;
+                string baseTitle = string.IsNullOrWhiteSpace(preferred) ? VaultText.DefaultTitle : preferred.Trim();
                 if (!TitleExistsLocked(baseTitle, exceptUid)) return baseTitle;
                 for (int n = 2; n < 1000; n++)
                 {
@@ -183,6 +198,64 @@ namespace IntraBox.Modules.Vault
                     if (!TitleExistsLocked(t, exceptUid)) return t;
                 }
                 return baseTitle + " (" + Guid.NewGuid().ToString("N").Substring(0, 6) + ")";
+            }
+        }
+
+        /// <summary>复制分类及全部账号（含密文）。返回新分类；失败返回 null 并给出 error。</summary>
+        public static VaultItem DuplicateCategory(string uid, out string error)
+        {
+            error = null;
+            if (string.IsNullOrEmpty(uid))
+            {
+                error = "请先选择分类";
+                return null;
+            }
+            EnsureLoaded();
+            VaultItem src;
+            VaultBody body;
+            lock (_sync)
+            {
+                src = FindLocked(uid);
+                if (src == null)
+                {
+                    error = "分类不存在";
+                    return null;
+                }
+                body = ReadBodyFileLocked(uid);
+            }
+            if (body == null) body = NewEmptyBody();
+            var copy = VaultItem.CreateNew(UniqueTitleFrom((src.Title ?? "") + " 副本", null));
+            copy.Pinned = false;
+            copy.ReadOnly = false;
+            var newBody = new VaultBody
+            {
+                Version = BodyVersion,
+                Remark = body.Remark,
+                Salt = body.Salt,
+                Verifier = body.Verifier,
+                Entries = new List<VaultEntry>()
+            };
+            if (body.Entries != null)
+            {
+                for (int i = 0; i < body.Entries.Count; i++)
+                {
+                    var e = CloneEntry(body.Entries[i]);
+                    if (e == null || !VaultText.IsKept(e)) continue;
+                    e.Id = Guid.NewGuid().ToString("N");
+                    newBody.Entries.Add(e);
+                }
+            }
+            copy.EntryCount = newBody.Entries.Count;
+            copy.HasSecret = VaultText.HasMasked(newBody.Entries);
+            EnsureLoaded();
+            lock (_sync)
+            {
+                Normalize(copy);
+                Directory.CreateDirectory(DataPaths.VaultItemDir(copy.Uid));
+                WriteBodyFileLocked(copy.Uid, newBody);
+                _items.Insert(0, Clone(copy));
+                SchedulePersistLocked();
+                return Clone(copy);
             }
         }
 
@@ -199,6 +272,7 @@ namespace IntraBox.Modules.Vault
         public static string SaveBody(VaultItem meta, VaultBody body, byte[] key)
         {
             if (meta == null) return "分类无效";
+            if (IsSampleUid(meta.Uid)) return "示例不可修改，可以删除";
             if (meta.ReadOnly) return "已锁定，不能保存";
             EnsureLoaded();
             lock (_sync)
@@ -219,14 +293,18 @@ namespace IntraBox.Modules.Vault
                     if (!VaultText.IsKept(e)) continue;
                     string err = VaultText.ValidateEntry(e);
                     if (err != null) return err;
-                    if (e.Masked && key == null && string.IsNullOrEmpty(e.AccountEnc))
-                        return "加密行需要先验证或设置查看密码";
                     try
                     {
                         if (e.Masked)
                         {
-                            if (key != null)
+                            bool hasPlain = !string.IsNullOrEmpty(e.Account) || !string.IsNullOrEmpty(e.Password);
+                            bool hasEnc = !string.IsNullOrEmpty(e.AccountEnc) || !string.IsNullOrEmpty(e.PasswordEnc);
+                            if (hasPlain)
                                 VaultText.PackForDisk(e, key);
+                            else if (!hasEnc)
+                                return "加密行缺少密文";
+                            else
+                                VaultText.NormalizeEntry(e);
                         }
                         else
                         {
@@ -242,8 +320,22 @@ namespace IntraBox.Modules.Vault
                     kept.Add(e);
                 }
             }
-            if (VaultText.HasMasked(kept) && (key == null && string.IsNullOrEmpty(body.Verifier)))
-                return "加密行需要先设置查看密码";
+
+            // 全部迁到 DPAPI 后清掉旧查看密码。
+            bool anyLegacy = false;
+            for (int i = 0; i < kept.Count; i++)
+            {
+                if (VaultText.UsesLegacyCipher(kept[i]))
+                {
+                    anyLegacy = true;
+                    break;
+                }
+            }
+            if (!anyLegacy)
+            {
+                body.Salt = null;
+                body.Verifier = null;
+            }
 
             body.Version = BodyVersion;
             var disk = new VaultBody
@@ -255,7 +347,7 @@ namespace IntraBox.Modules.Vault
                 Entries = kept
             };
             meta.EntryCount = kept.Count;
-            meta.HasSecret = VaultText.HasMasked(kept) || disk.HasPassword;
+            meta.HasSecret = VaultText.HasMasked(kept);
             meta.UpdatedAt = DateTime.Now;
             if (string.IsNullOrEmpty(meta.Title))
                 meta.Title = VaultText.DefaultTitle;
@@ -363,17 +455,7 @@ namespace IntraBox.Modules.Vault
                     var file = JsonConvert.DeserializeObject<VaultIndexFile>(json);
                     if (file != null)
                     {
-                        _sampleSeeded = file.SampleSeeded;
-                        if (file.Items != null)
-                        {
-                            for (int i = 0; i < file.Items.Count; i++)
-                            {
-                                var it = file.Items[i];
-                                if (it == null) continue;
-                                Normalize(it);
-                                _items.Add(it);
-                            }
-                        }
+                        ApplyIndexFileLocked(file);
                     }
                 }
                 catch
@@ -397,12 +479,13 @@ namespace IntraBox.Modules.Vault
                     _corruptNotice = string.IsNullOrEmpty(bak)
                         ? "数据文件损坏，已丢弃无法读取的内容"
                         : "数据文件损坏，已备份为 " + Path.GetFileName(bak);
+                    SeedSamplesLocked();
                     _sampleSeeded = true;
                     try { WriteLocked(); }
                     catch (Exception ex) { AppLog.Error("密码库索引损坏后重写失败", ex); }
                 }
             }
-            else if (!_sampleSeeded)
+            else if (!File.Exists(path))
             {
                 SeedSamplesLocked();
                 _sampleSeeded = true;
@@ -413,6 +496,52 @@ namespace IntraBox.Modules.Vault
 
         private const string SampleMultiAccountUid = "vaultexample00000000000000000001";
         private const string SampleMultiPlatformUid = "vaultexample00000000000000000002";
+
+        /// <summary>
+        /// 加载索引条目并做版本兼容。Version 落后时保留用户数据后回写，绝不因升级删分类目录。
+        /// </summary>
+        private static void ApplyIndexFileLocked(VaultIndexFile file)
+        {
+            int fromVer = file.Version;
+            _sampleSeeded = file.SampleSeeded;
+            if (file.Items != null)
+            {
+                for (int i = 0; i < file.Items.Count; i++)
+                {
+                    var it = file.Items[i];
+                    if (it == null) continue;
+                    Normalize(it);
+                    _items.Add(it);
+                }
+            }
+            if (!_sampleSeeded)
+            {
+                SeedSamplesLocked();
+                _sampleSeeded = true;
+                try { WriteLocked(); }
+                catch { }
+            }
+            else
+                EnsureSampleBodiesLocked();
+
+            if (fromVer != IndexVersion)
+            {
+                AppLog.Info("Vault: 索引 Version " + fromVer + " → " + IndexVersion
+                    + "，保留 " + _items.Count + " 个分类（可逆迁移，未清空）");
+                try { WriteLocked(); }
+                catch (Exception ex) { AppLog.Error("Vault: 索引升版回写失败", ex); }
+            }
+        }
+
+        private static void EnsureSampleBodiesLocked()
+        {
+            if (FindLocked(SampleMultiAccountUid) == null || FindLocked(SampleMultiPlatformUid) == null)
+            {
+                SeedSamplesLocked();
+                try { WriteLocked(); }
+                catch { }
+            }
+        }
 
         private static void SeedSamplesLocked()
         {
@@ -425,11 +554,12 @@ namespace IntraBox.Modules.Vault
                     Title = "【示例】一平台多账号（内网 GitLab）",
                     CreatedAt = now,
                     UpdatedAt = now,
-                    EntryCount = 2
+                    EntryCount = 2,
+                    ReadOnly = true
                 };
                 Normalize(item);
                 var body = NewEmptyBody();
-                body.Remark = "同一平台多名同事各用各的号：平台名填一样、账号不同。本篇可删。";
+                body.Remark = "示例：同一平台多名同事各用各的号。不可修改，可删除。";
                 body.Entries.Add(PlainEntry("GitLab", "alice", "AliceDemo1", "https://gitlab.example.com"));
                 body.Entries.Add(PlainEntry("GitLab", "bob", "BobDemo2", "https://gitlab.example.com"));
                 WriteBodyFileLocked(item.Uid, body);
@@ -443,11 +573,12 @@ namespace IntraBox.Modules.Vault
                     Title = "【示例】多平台一账号（协作套件）",
                     CreatedAt = now,
                     UpdatedAt = now,
-                    EntryCount = 1
+                    EntryCount = 1,
+                    ReadOnly = true
                 };
                 Normalize(item);
                 var body = NewEmptyBody();
-                body.Remark = "多个平台共用同一套账号密码，平台名用 / 写在一行。本篇可删。";
+                body.Remark = "示例：多个平台共用同一套账号密码。不可修改，可删除。";
                 var e = PlainEntry("GitLab", "ops", "SharedDemo1", "https://gitlab.example.com");
                 e.Platforms.Add("Jenkins");
                 e.Platforms.Add("禅道");
@@ -480,6 +611,8 @@ namespace IntraBox.Modules.Vault
             if (it.CreatedAt == default(DateTime)) it.CreatedAt = DateTime.Now;
             if (it.UpdatedAt == default(DateTime)) it.UpdatedAt = it.CreatedAt;
             if (it.EntryCount < 0) it.EntryCount = 0;
+            // 固定示例 uid：可删不可改。
+            if (IsSampleUid(it.Uid)) it.ReadOnly = true;
         }
 
         private static bool TitleExistsLocked(string title, string exceptUid)

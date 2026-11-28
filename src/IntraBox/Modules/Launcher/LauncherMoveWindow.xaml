@@ -3,27 +3,38 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="移动到目录" Width="420" Height="480" MinWidth="360" MinHeight="320"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{DynamicResource WindowBgBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}"
-        FontSize="14">
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <TextBlock x:Name="HintText" Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,10"
-                   Foreground="{DynamicResource TextSecondaryBrush}"
-                   Text="选择一个目录，收藏将移动到该目录下。可选「根目录」移出目录。"/>
-        <TreeView x:Name="CatTree" Grid.Row="1" BorderThickness="1"
-                  MouseDoubleClick="CatTree_MouseDoubleClick"/>
-        <TextBlock x:Name="ErrorText" Grid.Row="2" Margin="0,8,0,8" TextWrapping="Wrap"
-                   Foreground="{DynamicResource DangerBrush}"/>
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="取消" MinWidth="72" Margin="0,0,10,0" IsCancel="True" Click="Cancel_Click"/>
-            <Button Content="确定" MinWidth="72" Style="{StaticResource PrimaryButton}"
-                    IsDefault="True" Click="Ok_Click"/>
-        </StackPanel>
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        FontFamily="Segoe UI" FontSize="14">
+    <Grid Margin="12">
+        <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="14"
+                BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
+                SnapsToDevicePixels="True">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#000000"/>
+            </Border.Effect>
+            <Grid Margin="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="HintText" Grid.Row="0" TextWrapping="Wrap" Margin="16,16,16,10"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="选择一个目录，收藏将移动到该目录下。可选「根目录」移出目录。"/>
+                <TreeView x:Name="CatTree" Grid.Row="1" BorderThickness="1" Margin="16,0"
+                          MouseDoubleClick="CatTree_MouseDoubleClick"/>
+                <TextBlock x:Name="ErrorText" Grid.Row="2" Margin="16,8" TextWrapping="Wrap"
+                           Foreground="{DynamicResource DangerBrush}"/>
+                <Border Grid.Row="3" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0"
+                        Padding="16,12">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="取消" MinWidth="72" Margin="0,0,10,0" IsCancel="True" Click="Cancel_Click"/>
+                        <Button Content="确定" MinWidth="72" Style="{StaticResource PrimaryButton}"
+                                IsDefault="True" Click="Ok_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

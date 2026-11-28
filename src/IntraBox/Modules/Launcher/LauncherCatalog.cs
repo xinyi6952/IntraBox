@@ -10,7 +10,7 @@ using IntraBox.Modules.Vault;
 
 namespace IntraBox.Modules.Launcher
 {
-    /// <summary>打开浮层时编一次目录：可见工具、收藏、待办标题、笔记标题、账号分类名（不含密码）。</summary>
+    /// <summary>打开浮层时编一次目录：可见工具、收藏、待办标题、笔记标题、账号的分类名和平台名（不含密码和加密账号）。</summary>
     public static class LauncherCatalog
     {
         public static List<LauncherHit> Build()
@@ -110,6 +110,12 @@ namespace IntraBox.Modules.Launcher
             }
         }
 
+        /// <summary>加密（Masked）条目不得进入启动器目录。</summary>
+        public static bool IncludeVaultEntry(VaultEntry e)
+        {
+            return e != null && VaultText.IsKept(e) && !e.Masked;
+        }
+
         private static void AddVault(List<LauncherHit> list)
         {
             var items = VaultStore.Snapshot();
@@ -117,15 +123,26 @@ namespace IntraBox.Modules.Launcher
             {
                 var it = items[i];
                 if (it == null) continue;
-                string title = string.IsNullOrWhiteSpace(it.Title) ? "未命名分类" : it.Title;
-                list.Add(new LauncherHit
+                string cat = string.IsNullOrWhiteSpace(it.Title) ? "未命名分类" : it.Title;
+                var body = VaultStore.LoadBody(it.Uid);
+                if (body == null || body.Entries == null) continue;
+                for (int n = 0; n < body.Entries.Count; n++)
                 {
-                    Id = LauncherHit.VaultId(it.Uid),
-                    Kind = LauncherHit.KindVault,
-                    Title = title,
-                    Subtitle = "账号备忘",
-                    Payload = it.Uid
-                });
+                    var e = body.Entries[n];
+                    if (!IncludeVaultEntry(e)) continue;
+                    string platforms = VaultText.FormatPlatforms(e.Platforms);
+                    string title = platforms.Length > 0 ? platforms : cat;
+                    list.Add(new LauncherHit
+                    {
+                        Id = LauncherHit.VaultId(it.Uid + ":" + e.Id),
+                        Kind = LauncherHit.KindVault,
+                        Title = title,
+                        Subtitle = cat,
+                        Category = cat,
+                        Payload = VaultText.OpenPayload(it.Uid, e.Id),
+                        Pinned = it.Pinned
+                    });
+                }
             }
         }
 

@@ -95,6 +95,19 @@ namespace IntraBox.Core
             }
         }
 
+        /// <summary>仅改内存中的 Root，不写/删 datapath.txt。供单元测试临时隔离数据根。</summary>
+        public static void SetRootInMemoryOnly(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new ArgumentException("路径无效", "path");
+            string full = Normalize(path);
+            Directory.CreateDirectory(full);
+            lock (_sync)
+            {
+                _root = full;
+            }
+        }
+
         public static bool TryValidateNewRoot(string path, out string error)
         {
             error = null;

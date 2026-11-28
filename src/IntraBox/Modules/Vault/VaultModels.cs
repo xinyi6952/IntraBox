@@ -150,6 +150,82 @@ namespace IntraBox.Modules.Vault
             return title.Length == 0 ? DefaultTitle : title;
         }
 
+        /// <summary>列表里加密行不露出账号。</summary>
+        public static string AccountColumn(VaultEntry e)
+        {
+            if (e == null || e.Masked) return e != null && e.Masked ? "••••" : "";
+            return e.Account ?? "";
+        }
+
+        /// <summary>
+        /// 搜分类、说明、平台、网址，以及未加密账号。不搜密码，也不搜加密行的账号。
+        /// </summary>
+        public static bool EntryMatches(string categoryTitle, string remark, VaultEntry e, string query)
+        {
+            if (string.IsNullOrEmpty(query)) return true;
+            if (Contains(categoryTitle, query) || Contains(remark, query)) return true;
+            if (e == null) return false;
+            if (e.Platforms != null)
+            {
+                for (int p = 0; p < e.Platforms.Count; p++)
+                {
+                    if (Contains(e.Platforms[p], query)) return true;
+                }
+            }
+            if (!e.Masked && Contains(e.Account, query)) return true;
+            if (Contains(e.Url, query)) return true;
+            return false;
+        }
+
+        public static string OpenPayload(string categoryUid, string entryId)
+        {
+            if (string.IsNullOrEmpty(entryId)) return categoryUid ?? "";
+            return (categoryUid ?? "") + "|" + entryId;
+        }
+
+        public static void ParseOpenPayload(string payload, out string categoryUid, out string entryId)
+        {
+            categoryUid = payload ?? "";
+            entryId = "";
+            if (string.IsNullOrEmpty(payload)) return;
+            int i = payload.IndexOf('|');
+            if (i < 0) return;
+            categoryUid = payload.Substring(0, i);
+            entryId = payload.Substring(i + 1);
+        }
+
+        public static VaultEntry CopyEntry(VaultEntry e)
+        {
+            if (e == null) return null;
+            var copy = new VaultEntry
+            {
+                Id = e.Id,
+                Account = e.Account,
+                Password = e.Password,
+                Url = e.Url,
+                Masked = e.Masked,
+                AccountEnc = e.AccountEnc,
+                PasswordEnc = e.PasswordEnc,
+                Platforms = new List<string>()
+            };
+            if (e.Platforms != null)
+            {
+                for (int i = 0; i < e.Platforms.Count; i++)
+                    copy.Platforms.Add(e.Platforms[i]);
+            }
+            return copy;
+        }
+
+        /// <summary>复制一份再解密，不改调用方手里的那条，也不写盘。</summary>
+        public static bool TryMaterialize(VaultEntry e, byte[] key, out VaultEntry plain, out string error)
+        {
+            error = null;
+            plain = CopyEntry(e);
+            if (plain == null) return true;
+            if (!plain.Masked) return true;
+            return TryReveal(plain, key, out error);
+        }
+
         public static bool MatchesSearch(string title, string remark, IList<VaultEntry> entries, string query)
         {
             if (string.IsNullOrEmpty(query)) return true;
@@ -227,15 +303,13 @@ namespace IntraBox.Modules.Vault
             }
         }
 
-        public static void PackForDisk(VaultEntry e, byte[] key)
+        public static void PackForDisk(VaultEntry e, byte[] legacyKey)
         {
             if (e == null) return;
             NormalizeEntry(e);
             if (e.Masked)
             {
-                if (key == null)
-                    throw new InvalidOperationException("加密行需要先验证或设置查看密码");
-                SealFields(e, key);
+                SealFields(e, legacyKey);
                 e.Account = "";
                 e.Password = "";
             }
@@ -246,31 +320,70 @@ namespace IntraBox.Modules.Vault
             }
         }
 
-        /// <summary>用当前明文生成密文字段，不清空内存中的明文。</summary>
-        public static void SealFields(VaultEntry e, byte[] key)
+        /// <summary>用当前明文生成密文。优先本机用户 DPAPI；仅旧数据迁移时才传 legacyKey。</summary>
+        public static void SealFields(VaultEntry e, byte[] legacyKey)
         {
-            if (e == null || key == null) return;
-            e.AccountEnc = VaultCrypto.EncryptString(key, e.Account ?? "");
-            e.PasswordEnc = VaultCrypto.EncryptString(key, e.Password ?? "");
+            if (e == null) return;
+            if (legacyKey != null
+                && (!string.IsNullOrEmpty(e.AccountEnc) || !string.IsNullOrEmpty(e.PasswordEnc))
+                && !VaultCrypto.IsDpapiCipher(e.AccountEnc)
+                && !VaultCrypto.IsDpapiCipher(e.PasswordEnc)
+                && string.IsNullOrEmpty(e.Account)
+                && string.IsNullOrEmpty(e.Password))
+            {
+                // 已有旧密文且无明文：保持不动，由调用方先 TryReveal。
+                return;
+            }
+            e.AccountEnc = VaultCrypto.ProtectUser(e.Account ?? "");
+            e.PasswordEnc = VaultCrypto.ProtectUser(e.Password ?? "");
         }
 
-        public static bool TryReveal(VaultEntry e, byte[] key, out string error)
+        public static bool UsesLegacyCipher(VaultEntry e)
+        {
+            if (e == null) return false;
+            if (!string.IsNullOrEmpty(e.AccountEnc) && !VaultCrypto.IsDpapiCipher(e.AccountEnc))
+                return true;
+            if (!string.IsNullOrEmpty(e.PasswordEnc) && !VaultCrypto.IsDpapiCipher(e.PasswordEnc))
+                return true;
+            return false;
+        }
+
+        public static bool TryReveal(VaultEntry e, byte[] legacyKey, out string error)
         {
             error = null;
             if (e == null) return true;
             bool hasEnc = !string.IsNullOrEmpty(e.AccountEnc) || !string.IsNullOrEmpty(e.PasswordEnc);
             if (!hasEnc) return true;
-            if (key == null)
-            {
-                error = "请先验证查看密码";
-                return false;
-            }
             try
             {
                 if (!string.IsNullOrEmpty(e.AccountEnc))
-                    e.Account = VaultCrypto.DecryptString(key, e.AccountEnc);
+                {
+                    if (VaultCrypto.IsDpapiCipher(e.AccountEnc))
+                        e.Account = VaultCrypto.UnprotectUser(e.AccountEnc);
+                    else
+                    {
+                        if (legacyKey == null)
+                        {
+                            error = "请先用旧的查看密码解锁，再迁到 Windows 账户加密";
+                            return false;
+                        }
+                        e.Account = VaultCrypto.DecryptString(legacyKey, e.AccountEnc);
+                    }
+                }
                 if (!string.IsNullOrEmpty(e.PasswordEnc))
-                    e.Password = VaultCrypto.DecryptString(key, e.PasswordEnc);
+                {
+                    if (VaultCrypto.IsDpapiCipher(e.PasswordEnc))
+                        e.Password = VaultCrypto.UnprotectUser(e.PasswordEnc);
+                    else
+                    {
+                        if (legacyKey == null)
+                        {
+                            error = "请先用旧的查看密码解锁，再迁到 Windows 账户加密";
+                            return false;
+                        }
+                        e.Password = VaultCrypto.DecryptString(legacyKey, e.PasswordEnc);
+                    }
+                }
                 return true;
             }
             catch (Exception ex)

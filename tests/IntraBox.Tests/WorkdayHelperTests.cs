@@ -54,11 +54,23 @@ namespace IntraBox.Tests
         }
 
         [TestMethod]
-        public void HasBuiltinYear_2026有_2027无()
+        public void HasBuiltinYear_2027有()
         {
             Assert.IsTrue(WorkdayHelper.HasBuiltinYear(2026));
             Assert.IsTrue(WorkdayHelper.HasBuiltinYear(2025));
-            Assert.IsFalse(WorkdayHelper.HasBuiltinYear(2027));
+            Assert.IsTrue(WorkdayHelper.HasBuiltinYear(2027));
+            Assert.IsFalse(WorkdayHelper.HasBuiltinYear(2028));
+        }
+
+        [TestMethod]
+        public void IsWorkday_2027春节放假_调休上班()
+        {
+            Assert.IsFalse(WorkdayHelper.IsWorkday(new DateTime(2027, 2, 5), Empty, Empty));
+            Assert.IsFalse(WorkdayHelper.IsWorkday(new DateTime(2027, 2, 13), Empty, Empty));
+            Assert.IsTrue(WorkdayHelper.IsWorkday(new DateTime(2027, 1, 31), Empty, Empty));
+            Assert.IsTrue(WorkdayHelper.IsWorkday(new DateTime(2027, 2, 14), Empty, Empty));
+            Assert.IsFalse(WorkdayHelper.IsWorkday(new DateTime(2027, 6, 9), Empty, Empty));
+            Assert.IsTrue(WorkdayHelper.IsWorkday(new DateTime(2027, 10, 9), Empty, Empty));
         }
     }
 

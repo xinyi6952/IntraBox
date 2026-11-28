@@ -99,8 +99,6 @@ namespace IntraBox.Tests
         [TestMethod]
         public void PackForDisk_密文行不含明文()
         {
-            byte[] salt = VaultCrypto.NewSalt();
-            byte[] key = VaultCrypto.DeriveKey("lock-pass", salt);
             var e = new VaultEntry
             {
                 Masked = true,
@@ -108,12 +106,12 @@ namespace IntraBox.Tests
                 Password = "pw1",
                 Platforms = new List<string> { "GitLab" }
             };
-            VaultText.PackForDisk(e, key);
+            VaultText.PackForDisk(e, null);
             Assert.AreEqual("", e.Account);
             Assert.AreEqual("", e.Password);
-            Assert.IsFalse(string.IsNullOrEmpty(e.AccountEnc));
+            Assert.IsTrue(VaultCrypto.IsDpapiCipher(e.AccountEnc));
             string err;
-            Assert.IsTrue(VaultText.TryReveal(e, key, out err));
+            Assert.IsTrue(VaultText.TryReveal(e, null, out err));
             Assert.AreEqual("alice", e.Account);
             Assert.AreEqual("pw1", e.Password);
         }
@@ -121,8 +119,6 @@ namespace IntraBox.Tests
         [TestMethod]
         public void TryReveal_尚未打包_保留内存明文()
         {
-            byte[] salt = VaultCrypto.NewSalt();
-            byte[] key = VaultCrypto.DeriveKey("lock-pass", salt);
             var e = new VaultEntry
             {
                 Masked = true,
@@ -130,7 +126,7 @@ namespace IntraBox.Tests
                 Password = "pw1"
             };
             string err;
-            Assert.IsTrue(VaultText.TryReveal(e, key, out err));
+            Assert.IsTrue(VaultText.TryReveal(e, null, out err));
             Assert.AreEqual("alice", e.Account);
             Assert.AreEqual("pw1", e.Password);
         }
@@ -138,22 +134,39 @@ namespace IntraBox.Tests
         [TestMethod]
         public void SealFields_保留明文且密文可解密()
         {
-            byte[] salt = VaultCrypto.NewSalt();
-            byte[] key = VaultCrypto.DeriveKey("lock-pass", salt);
             var e = new VaultEntry
             {
                 Masked = true,
                 Account = "alice",
                 Password = "pw1"
             };
-            VaultText.SealFields(e, key);
+            VaultText.SealFields(e, null);
             Assert.AreEqual("alice", e.Account);
             Assert.AreEqual("pw1", e.Password);
-            Assert.IsFalse(string.IsNullOrEmpty(e.AccountEnc));
+            Assert.IsTrue(VaultCrypto.IsDpapiCipher(e.AccountEnc));
             e.Account = "";
             e.Password = "";
             e.Masked = false;
             string err;
+            Assert.IsTrue(VaultText.TryReveal(e, null, out err));
+            Assert.AreEqual("alice", e.Account);
+            Assert.AreEqual("pw1", e.Password);
+        }
+
+        [TestMethod]
+        public void TryReveal_旧AES密文_需要密钥()
+        {
+            byte[] salt = VaultCrypto.NewSalt();
+            byte[] key = VaultCrypto.DeriveKey("lock-pass", salt);
+            var e = new VaultEntry
+            {
+                Masked = true,
+                AccountEnc = VaultCrypto.EncryptString(key, "alice"),
+                PasswordEnc = VaultCrypto.EncryptString(key, "pw1")
+            };
+            Assert.IsTrue(VaultText.UsesLegacyCipher(e));
+            string err;
+            Assert.IsFalse(VaultText.TryReveal(e, null, out err));
             Assert.IsTrue(VaultText.TryReveal(e, key, out err));
             Assert.AreEqual("alice", e.Account);
             Assert.AreEqual("pw1", e.Password);
@@ -197,6 +210,68 @@ namespace IntraBox.Tests
             Assert.AreEqual("a", list[1].Account);
             Assert.AreEqual(0, VaultText.ParseExport("").Count);
             Assert.AreEqual(0, VaultText.ParseExport("说明: hi").Count);
+        }
+
+        [TestMethod]
+        public void EntryMatches_不搜密码与加密账号()
+        {
+            var plain = new VaultEntry
+            {
+                Platforms = new List<string> { "GitLab" },
+                Account = "alice",
+                Password = "SuperSecret",
+                Url = "https://git.example",
+                Masked = false
+            };
+            var hidden = new VaultEntry
+            {
+                Platforms = new List<string> { "Jenkins" },
+                Account = "hidden-user",
+                Password = "pw",
+                Masked = true
+            };
+            Assert.IsTrue(VaultText.EntryMatches("内网", "", plain, "GitLab"));
+            Assert.IsTrue(VaultText.EntryMatches("内网", "", plain, "alice"));
+            Assert.IsTrue(VaultText.EntryMatches("内网", "说明", plain, "内网"));
+            Assert.IsFalse(VaultText.EntryMatches("内网", "", plain, "SuperSecret"));
+            Assert.IsFalse(VaultText.EntryMatches("内网", "", hidden, "hidden-user"));
+            Assert.AreEqual("alice", VaultText.AccountColumn(plain));
+            Assert.AreEqual("••••", VaultText.AccountColumn(hidden));
+        }
+
+        [TestMethod]
+        public void TryMaterialize_不改原记录()
+        {
+            var e = new VaultEntry
+            {
+                Masked = true,
+                Account = "alice",
+                Password = "pw1",
+                Platforms = new List<string> { "GitLab" }
+            };
+            VaultText.PackForDisk(e, null);
+            VaultEntry plain;
+            string err;
+            Assert.AreEqual("", e.Account);
+            Assert.IsTrue(VaultText.TryMaterialize(e, null, out plain, out err));
+            Assert.AreEqual("", e.Account);
+            Assert.AreEqual("alice", plain.Account);
+            Assert.AreEqual("pw1", plain.Password);
+        }
+
+        [TestMethod]
+        public void OpenPayload_无条目时只有分类()
+        {
+            Assert.AreEqual("cat1", VaultText.OpenPayload("cat1", ""));
+            Assert.AreEqual("cat1|row9", VaultText.OpenPayload("cat1", "row9"));
+            string uid;
+            string entryId;
+            VaultText.ParseOpenPayload("cat1|row9", out uid, out entryId);
+            Assert.AreEqual("cat1", uid);
+            Assert.AreEqual("row9", entryId);
+            VaultText.ParseOpenPayload("cat1", out uid, out entryId);
+            Assert.AreEqual("cat1", uid);
+            Assert.AreEqual("", entryId);
         }
     }
 }

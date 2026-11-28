@@ -41,16 +41,16 @@
                     <TextBlock x:Name="NavTitle" Text="IntraBox"
                                HorizontalAlignment="Left" VerticalAlignment="Center"
                                Margin="8,0,40,0"
-                               Foreground="{DynamicResource AccentBrush}"
-                               FontWeight="Bold" FontSize="16"/>
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="Bold" FontSize="20"/>
                     <Button x:Name="NavToggleBtn" HorizontalAlignment="Right"
                             Content="«" Padding="8,4" MinHeight="28" MinWidth="32"
                             ToolTip="折叠导航" Click="NavToggle_Click"/>
                 </Grid>
                 <Grid x:Name="NavSearchPanel" Grid.Row="1" Margin="8,0,8,8">
-                    <TextBox x:Name="NavSearchBox" MinHeight="30"
+                    <TextBox x:Name="NavSearchBox" MinHeight="32"
                              VerticalContentAlignment="Center"
-                             Padding="6,2,26,2"
+                             Padding="8,5,26,5"
                              ToolTip="输入工具名或分类，支持模糊匹配"
                              TextChanged="NavSearchBox_TextChanged"
                              KeyDown="NavSearchBox_KeyDown"/>
@@ -92,7 +92,7 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="bd" Background="Transparent" CornerRadius="4" Padding="12,8">
+                                        <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="12,9">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>

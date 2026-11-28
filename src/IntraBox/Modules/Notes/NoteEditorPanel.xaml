@@ -53,14 +53,14 @@
                  BorderThickness="0,0,0,1" Padding="4,6"
                  TextChanged="TitleBox_TextChanged"/>
         <WrapPanel x:Name="RichToolbar" Grid.Row="1" Margin="0,0,0,6" VerticalAlignment="Center">
-            <ComboBox x:Name="StyleCombo" Width="92" Height="28" Margin="1,0" SelectionChanged="RichStyle_Changed">
+            <ComboBox x:Name="StyleCombo" Width="92" MinHeight="32" Margin="1,0" SelectionChanged="RichStyle_Changed">
                 <ComboBoxItem Content="正文" IsSelected="True"/>
                 <ComboBoxItem Content="标题一"/>
                 <ComboBoxItem Content="标题二"/>
                 <ComboBoxItem Content="标题三"/>
             </ComboBox>
-            <ComboBox x:Name="FontCombo" Width="108" Height="28" Margin="1,0" SelectionChanged="Font_Changed"/>
-            <ComboBox x:Name="SizeCombo" Width="56" Height="28" Margin="1,0" SelectionChanged="Size_Changed"/>
+            <ComboBox x:Name="FontCombo" Width="108" MinHeight="32" Margin="1,0" SelectionChanged="Font_Changed"/>
+            <ComboBox x:Name="SizeCombo" Width="56" MinHeight="32" Margin="1,0" SelectionChanged="Size_Changed"/>
             <Rectangle Width="1" Height="16" Fill="{DynamicResource BorderBrush}" Margin="4,0"/>
             <Button Style="{StaticResource RteBtn}" ToolTip="加粗" Command="EditingCommands.ToggleBold" CommandTarget="{Binding ElementName=DetailBox}">
                 <TextBlock Text="B" FontWeight="Bold" FontFamily="Times New Roman" FontSize="14"/>
@@ -159,7 +159,7 @@
             <Button Style="{StaticResource RteBtn}" ToolTip="删除线" Click="MdStrike_Click">
                 <TextBlock Text="S" FontFamily="Times New Roman" FontSize="14" TextDecorations="Strikethrough"/>
             </Button>
-            <ComboBox x:Name="MdHeadCombo" Width="72" Height="28" Margin="2,0" SelectionChanged="MdHead_Changed">
+            <ComboBox x:Name="MdHeadCombo" Width="72" MinHeight="32" Margin="2,0" SelectionChanged="MdHead_Changed">
                 <ComboBoxItem Content="标题" IsSelected="True"/>
                 <ComboBoxItem Content="H1"/>
                 <ComboBoxItem Content="H2"/>

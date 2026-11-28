@@ -6,7 +6,7 @@ namespace IntraBox.Core
 {
     /// <summary>
     /// 浅色 / 深色 / 跟随系统。只替换 MergedDictionaries 中的自研色板，不加载第三方全量 Theme。
-    /// 参考 VS Code / DevToys：色板热替换，导航与状态栏用 DynamicResource 跟随。
+    /// 色板按 iOS 系统蓝与分组底；热替换后导航与状态栏用 DynamicResource 跟随。
     /// </summary>
     public static class ThemeManager
     {

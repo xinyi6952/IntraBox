@@ -10,14 +10,15 @@
                 <ResourceDictionary Source="Themes/OverlayScroll.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 按钮：不截断文字、边框清晰、适配 DPI；主/次操作视觉区分 -->
+            <!-- 按钮：iOS 圆角填充；主/次操作视觉区分 -->
             <Style TargetType="Button">
                 <Setter Property="Background" Value="{DynamicResource ButtonBgBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource ButtonFgBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}"/>
-                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Padding" Value="14,7"/>
-                <Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="MinWidth" Value="36"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -30,12 +31,11 @@
                             <Border x:Name="bd" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="4"
+                                    CornerRadius="10"
                                     Padding="{TemplateBinding Padding}"
                                     SnapsToDevicePixels="True">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  RecognizesAccessKey="True"
-                                                  Margin="2,0"/>
+                                                  RecognizesAccessKey="True"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -43,9 +43,10 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource ButtonPressedBrush}"/>
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.45"/>
+                                    <Setter Property="Opacity" Value="0.4"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -55,8 +56,9 @@
 
             <!-- 表格旁下拉：沿用主题按钮底/字色，避免系统 Menu 在深色下看不清 -->
             <Style x:Key="BarMenuButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                <Setter Property="Padding" Value="10,4"/>
-                <Setter Property="MinHeight" Value="28"/>
+                <Setter Property="Padding" Value="14,7"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="MinWidth" Value="0"/>
             </Style>
 
@@ -71,12 +73,11 @@
                             <Border x:Name="bd" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="4"
+                                    CornerRadius="10"
                                     Padding="{TemplateBinding Padding}"
                                     SnapsToDevicePixels="True">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  RecognizesAccessKey="True"
-                                                  Margin="2,0"/>
+                                                  RecognizesAccessKey="True"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -85,9 +86,10 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.45"/>
+                                    <Setter Property="Opacity" Value="0.4"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -106,12 +108,11 @@
                             <Border x:Name="bd" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="4"
+                                    CornerRadius="10"
                                     Padding="{TemplateBinding Padding}"
                                     SnapsToDevicePixels="True">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  RecognizesAccessKey="True"
-                                                  Margin="2,0"/>
+                                                  RecognizesAccessKey="True"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -120,9 +121,10 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource WarningPressedBrush}"/>
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.45"/>
+                                    <Setter Property="Opacity" Value="0.4"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -199,20 +201,53 @@
                 </Setter>
             </Style>
 
+            <!-- 单行输入与按钮同高 36；多行（AcceptsReturn）放开 Height，避免被钉死 -->
             <Style TargetType="TextBox">
                 <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="Padding" Value="8,5"/>
-                <Setter Property="MinHeight" Value="30"/>
+                <Setter Property="Padding" Value="8,4"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="HorizontalContentAlignment" Value="Left"/>
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <!-- Padding 放在 Border 上，ScrollViewer 垂直居中，避免字沉底被裁 -->
+                            <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="10" Padding="{TemplateBinding Padding}"
+                                    SnapsToDevicePixels="True">
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Focusable="False"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Center"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Disabled"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45"/>
+                                </Trigger>
+                                <Trigger Property="AcceptsReturn" Value="True">
+                                    <Setter TargetName="PART_ContentHost" Property="VerticalAlignment" Value="Stretch"/>
+                                    <Setter TargetName="PART_ContentHost" Property="VerticalScrollBarVisibility" Value="Auto"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
                 <Style.Triggers>
-                    <!-- 单行工具栏输入保持垂直居中；多行文本域（AcceptsReturn）顶对齐，避免大框里字悬在中间 -->
                     <Trigger Property="AcceptsReturn" Value="True">
+                        <Setter Property="Height" Value="Auto"/>
                         <Setter Property="VerticalContentAlignment" Value="Top"/>
                     </Trigger>
                 </Style.Triggers>
@@ -224,7 +259,8 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Setter Property="Padding" Value="8,4"/>
-                <Setter Property="MinHeight" Value="32"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
                 <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
@@ -239,7 +275,7 @@
                                         <ControlTemplate TargetType="ToggleButton">
                                             <Border Background="{DynamicResource PanelBgBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
-                                                    BorderThickness="1" CornerRadius="4">
+                                                    BorderThickness="1" CornerRadius="10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -266,7 +302,7 @@
                                             MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                             Background="{DynamicResource PanelBgBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="4" Margin="0,2,0,0">
+                                            BorderThickness="1" CornerRadius="12" Margin="0,4,0,0">
                                         <ScrollViewer>
                                             <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
                                         </ScrollViewer>
@@ -347,8 +383,8 @@
             <Style TargetType="ListBoxItem">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Padding" Value="10,8"/>
-                <Setter Property="Margin" Value="0"/>
+                <Setter Property="Padding" Value="12,10"/>
+                <Setter Property="Margin" Value="0,1"/>
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
                 <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -356,8 +392,9 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
                             <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderBrush="{DynamicResource SeparatorBrush}"
                                     BorderThickness="0,0,0,1"
+                                    CornerRadius="0"
                                     Padding="{TemplateBinding Padding}"
                                     SnapsToDevicePixels="True">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -540,9 +577,37 @@
                 <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="Padding" Value="8,5"/>
-                <Setter Property="MinHeight" Value="30"/>
+                <Setter Property="Padding" Value="8,4"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="FontSize" Value="13"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="PasswordBox">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="10" Padding="{TemplateBinding Padding}"
+                                    SnapsToDevicePixels="True">
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Focusable="False"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Center"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Disabled"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style TargetType="RadioButton">
@@ -562,14 +627,15 @@
                 <Setter Property="Background" Value="{DynamicResource PanelBgBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-                <Setter Property="HasDropShadow" Value="False"/>
+                <Setter Property="HasDropShadow" Value="True"/>
+                <Setter Property="Padding" Value="4"/>
             </Style>
 
             <Style x:Key="MenuIconPath" TargetType="Path">
                 <Setter Property="Width" Value="14"/>
                 <Setter Property="Height" Value="14"/>
                 <Setter Property="Stretch" Value="Uniform"/>
-                <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}"/>
+                <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="StrokeThickness" Value="1.4"/>
                 <Setter Property="Fill" Value="Transparent"/>
                 <Setter Property="StrokeStartLineCap" Value="Round"/>
@@ -653,7 +719,7 @@
                                 <Border Grid.Row="0" Grid.RowSpan="2" Margin="0,8,0,0"
                                         BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="4" Background="Transparent">
+                                        CornerRadius="12" Background="Transparent">
                                     <ContentPresenter Margin="{TemplateBinding Padding}"
                                                       ContentSource="Content"/>
                                 </Border>

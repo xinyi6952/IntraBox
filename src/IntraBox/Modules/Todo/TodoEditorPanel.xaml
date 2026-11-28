@@ -171,9 +171,9 @@
                                       Data="M1,2.5 H11 M4,6 H11 M1,9.5 H11"/>
                             </Button>
                             <Rectangle Width="1" Height="16" Fill="{DynamicResource BorderBrush}" Margin="4,0"/>
-                            <ComboBox x:Name="FontCombo" Width="108" Height="28" Margin="2,0"
+                            <ComboBox x:Name="FontCombo" Width="108" MinHeight="32" Margin="2,0"
                                       FontSize="12" SelectionChanged="Font_Changed"/>
-                            <ComboBox x:Name="SizeCombo" Width="56" Height="28" Margin="2,0"
+                            <ComboBox x:Name="SizeCombo" Width="56" MinHeight="32" Margin="2,0"
                                       FontSize="12" SelectionChanged="Size_Changed"/>
                             <Rectangle Width="1" Height="16" Fill="{DynamicResource BorderBrush}" Margin="4,0"/>
                             <Button Style="{StaticResource ColorDot}" Background="{DynamicResource TextPrimaryBrush}"

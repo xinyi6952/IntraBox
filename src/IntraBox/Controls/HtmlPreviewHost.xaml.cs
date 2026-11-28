@@ -32,6 +32,9 @@ namespace IntraBox.Controls
         private string _mappedDir;
         private string _engine = EngineText;
         private bool _initStarted;
+        private bool _textReady;
+        private bool _overlayApplied;
+        private readonly PreviewLoadSignal _load = new PreviewLoadSignal();
 
         public event EventHandler EngineChanged;
         public event EventHandler DocumentReady;
@@ -64,6 +67,8 @@ namespace IntraBox.Controls
         {
             _pendingHtml = html ?? "";
             _pendingFilesDir = localFilesDir;
+            _load.BeginIfCold(IsPreviewEngineReady());
+            SyncOverlay();
             if (!_initStarted) StartInit();
             else if (_wvReady) ShowWebView2(_pendingHtml, _pendingFilesDir);
             else if (_ieReady) ShowIe(_pendingHtml);
@@ -73,6 +78,8 @@ namespace IntraBox.Controls
 
         public void Release()
         {
+            _load.Cancel();
+            SyncOverlay();
             _pendingHtml = null;
             if (_wv != null && _wvReady)
             {
@@ -102,6 +109,8 @@ namespace IntraBox.Controls
             _wvReady = false;
             _initStarted = false;
             _mappedDir = null;
+            _load.Cancel();
+            SyncOverlay();
         }
 
         public async Task<object> TryInvokeAsync(string func, object[] args)
@@ -264,6 +273,7 @@ namespace IntraBox.Controls
         {
             try
             {
+                _load.ArmDocument();
                 MapFiles(filesDir);
                 string page = HtmlPreviewNavHelper.WithInPageNavScript(RewriteFilesHost(html, filesDir));
                 _wv.NavigateToString(page ?? "");
@@ -280,6 +290,7 @@ namespace IntraBox.Controls
         {
             try
             {
+                _load.ArmDocument();
                 IePreview.NavigateToString(HtmlPreviewNavHelper.WithInPageNavScript(html ?? ""));
             }
             catch (Exception ex)
@@ -292,6 +303,7 @@ namespace IntraBox.Controls
         private void ShowText(string html)
         {
             _engine = EngineText;
+            _textReady = true;
             _ieReady = false;
             if (_wv != null) _wv.Visibility = Visibility.Collapsed;
             if (IePreview != null) IePreview.Visibility = Visibility.Collapsed;
@@ -302,6 +314,8 @@ namespace IntraBox.Controls
             }
             SetHint("预览引擎均不可用，已显示纯文本。编辑与保存不受影响。", true);
             StatusText = "预览（纯文本）";
+            _load.Cancel();
+            SyncOverlay();
             RaiseEngine();
         }
 
@@ -400,17 +414,46 @@ namespace IntraBox.Controls
 
         private void Wv_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
+            if (!_wvReady) return;
+            OnPreviewDocumentArrived();
             EventHandler h = DocumentReady;
             if (h != null) h(this, EventArgs.Empty);
         }
 
         private void Ie_LoadCompleted(object sender, System.Windows.Navigation.NavigationEventArgs e)
         {
+            // NavigateToString 在 IE 上完成时地址仍是 about:blank，遮罩也要在这时收起。
+            OnPreviewDocumentArrived();
             if (e != null && e.Uri != null
                 && string.Equals(e.Uri.ToString(), "about:blank", StringComparison.OrdinalIgnoreCase))
                 return;
             EventHandler h = DocumentReady;
             if (h != null) h(this, EventArgs.Empty);
+        }
+
+        private bool IsPreviewEngineReady()
+        {
+            return _wvReady || _ieReady || _textReady;
+        }
+
+        private void OnPreviewDocumentArrived()
+        {
+            _load.DocumentArrived();
+            SyncOverlay();
+        }
+
+        private void SyncOverlay()
+        {
+            if (_load.ShowOverlay)
+            {
+                if (_overlayApplied) return;
+                _overlayApplied = true;
+                LoadingOverlay.Show(this, "正在加载预览…");
+                return;
+            }
+            if (!_overlayApplied) return;
+            _overlayApplied = false;
+            LoadingOverlay.Hide(this);
         }
 
         private void SetHint(string text, bool error)

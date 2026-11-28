@@ -5,8 +5,8 @@ using System.Text;
 namespace IntraBox.Core
 {
     /// <summary>
-    /// 账号备忘口令派生与字段加密。口令经 PBKDF2 得到 AES-256 密钥，密文为 IV+密文的 Base64。
-    /// 不保存用户口令。
+    /// 账号备忘字段加密。新数据用当前 Windows 用户 DPAPI（前缀 D1:）；
+    /// 旧数据仍可用分类查看密码派生的 AES-256（PBKDF2）解密，解锁后应迁到 DPAPI。
     /// </summary>
     public static class VaultCrypto
     {
@@ -14,6 +14,8 @@ namespace IntraBox.Core
         public const int SaltSize = 16;
         public const int KeySize = 32;
         public const string VerifierPlain = "IntraBox.Vault.v1";
+        public const string DpapiPrefix = "D1:";
+        private static readonly byte[] DpapiEntropy = Encoding.UTF8.GetBytes("IntraBox.Vault.Dpapi.v1");
 
         public static byte[] NewSalt()
         {
@@ -69,6 +71,30 @@ namespace IntraBox.Core
                 return "";
             byte[] packed = Convert.FromBase64String(cipher);
             byte[] data = CryptoHelper.SymmetricDecrypt(false, key, packed);
+            return Encoding.UTF8.GetString(data);
+        }
+
+        public static bool IsDpapiCipher(string cipher)
+        {
+            return !string.IsNullOrEmpty(cipher)
+                && cipher.StartsWith(DpapiPrefix, StringComparison.Ordinal);
+        }
+
+        public static string ProtectUser(string plain)
+        {
+            byte[] data = Encoding.UTF8.GetBytes(plain ?? "");
+            byte[] blob = ProtectedData.Protect(data, DpapiEntropy, DataProtectionScope.CurrentUser);
+            return DpapiPrefix + Convert.ToBase64String(blob);
+        }
+
+        public static string UnprotectUser(string cipher)
+        {
+            if (string.IsNullOrEmpty(cipher)) return "";
+            if (!IsDpapiCipher(cipher))
+                throw new InvalidOperationException("不是本机用户加密的数据");
+            string b64 = cipher.Substring(DpapiPrefix.Length);
+            byte[] blob = Convert.FromBase64String(b64);
+            byte[] data = ProtectedData.Unprotect(blob, DpapiEntropy, DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(data);
         }
     }

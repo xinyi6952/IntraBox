@@ -278,7 +278,10 @@ namespace IntraBox
             if (key == "notes" && !PendingStillWanted("notes"))
                 IntraBox.Modules.Notes.NotesView.PendingOpenUid = null;
             if (key == "vault" && !PendingStillWanted("vault"))
+            {
                 IntraBox.Modules.Vault.VaultView.PendingOpenUid = null;
+                IntraBox.Modules.Vault.VaultView.PendingOpenEntryId = null;
+            }
         }
 
         private bool PendingStillWanted(string key)
@@ -380,10 +383,14 @@ namespace IntraBox
             });
         }
 
-        /// <summary>启动器：切到账号备忘并打开指定分类。</summary>
-        public void OpenVault(string uid)
+        /// <summary>启动器：切到账号备忘并定位到指定账号。</summary>
+        public void OpenVault(string payload)
         {
+            string uid;
+            string entryId;
+            IntraBox.Modules.Vault.VaultText.ParseOpenPayload(payload, out uid, out entryId);
             IntraBox.Modules.Vault.VaultView.PendingOpenUid = uid;
+            IntraBox.Modules.Vault.VaultView.PendingOpenEntryId = entryId;
             OpenModule("vault", delegate
             {
                 var view = _loader.CurrentView as IntraBox.Modules.Vault.VaultView;

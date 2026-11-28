@@ -16,10 +16,10 @@
             </Grid.RowDefinitions>
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <TextBlock x:Name="InputCaption" Text="Markdown" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <Button Content="打开文件" Click="OpenBtn_Click" Margin="0,0,8,0" Padding="8,2" ToolTip="打开一个 Markdown/文本文件进行预览"/>
-                <Button Content="保存" Click="SaveBtn_Click" Margin="0,0,8,0" Padding="8,2" ToolTip="保存到当前文件（未打开过则另存为）"/>
-                <Button Content="重载" Click="ReloadBtn_Click" Margin="0,0,8,0" Padding="8,2" ToolTip="重新从当前文件加载"/>
-                <Button Content="清空" Click="ClearBtn_Click" Padding="8,2" ToolTip="清空输入与预览"/>
+                <Button Content="打开文件" Click="OpenBtn_Click" Margin="0,0,8,0" ToolTip="打开一个 Markdown/文本文件进行预览"/>
+                <Button Content="保存" Click="SaveBtn_Click" Margin="0,0,8,0" ToolTip="保存到当前文件（未打开过则另存为）"/>
+                <Button Content="重载" Click="ReloadBtn_Click" Margin="0,0,8,0" ToolTip="重新从当前文件加载"/>
+                <Button Content="清空" Click="ClearBtn_Click" ToolTip="清空输入与预览"/>
             </StackPanel>
             <controls:CodeEditor x:Name="InputBox" Grid.Row="1"/>
         </Grid>
@@ -36,7 +36,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,30,0">
                     <TextBlock Text="查找" VerticalAlignment="Center" Margin="0,0,6,0"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    <TextBox x:Name="SearchBox" Width="168" MinHeight="26" VerticalAlignment="Center"
+                    <TextBox x:Name="SearchBox" Width="168" MinHeight="32" VerticalAlignment="Center"
                              ToolTip="在预览中查找（Enter 下一个 / Shift+Enter 上一个 / Esc 清空）"
                              TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
                     <TextBlock x:Name="SearchCount" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="40"

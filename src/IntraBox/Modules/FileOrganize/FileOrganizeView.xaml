@@ -88,7 +88,7 @@
                 <DataGridTemplateColumn Header="操作" Width="64">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Button Content="删除" Padding="8,1" Margin="2,0"
+                            <Button Content="删除" Style="{StaticResource BarMenuButton}" Margin="2,0"
                                     Click="DeleteRow_Click"/>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

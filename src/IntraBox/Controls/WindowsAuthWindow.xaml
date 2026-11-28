@@ -1,0 +1,126 @@
+﻿<Window x:Class="IntraBox.Core.WindowsAuthWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="验证 Windows 账户" Width="400" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="14"
+        Loaded="Window_Loaded">
+    <Window.Resources>
+        <!-- 不定死行高：按字号撑开并垂直居中，避免高 DPI / FontSize 14 被裁切 -->
+        <ControlTemplate x:Key="BarePasswordTemplate" TargetType="PasswordBox">
+            <Grid Background="Transparent">
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                              VerticalAlignment="Center"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Margin="{TemplateBinding Padding}"/>
+            </Grid>
+        </ControlTemplate>
+        <ControlTemplate x:Key="BareTextTemplate" TargetType="TextBox">
+            <Grid Background="Transparent">
+                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                              VerticalAlignment="Center"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled"
+                              Margin="{TemplateBinding Padding}"/>
+            </Grid>
+        </ControlTemplate>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Border Background="{DynamicResource PanelBgBrush}" CornerRadius="14"
+                BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1"
+                SnapsToDevicePixels="True" ClipToBounds="True">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.28" Color="#000000"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Margin="20,20,20,8">
+                    <TextBlock Text="验证 Windows 账户" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock x:Name="HintText" TextWrapping="Wrap" Margin="0,0,0,14"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="请输入当前 Windows 登录密码（不是 PIN / Windows Hello）。"/>
+                    <TextBlock Text="账户" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="AccountText" Margin="0,0,0,12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="密码" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <Border x:Name="PwdChrome" Height="36" Margin="0,0,0,8" CornerRadius="10"
+                            Background="{DynamicResource PanelBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="36"/>
+                            </Grid.ColumnDefinitions>
+                            <PasswordBox x:Name="PwdBox" Grid.Column="0"
+                                         BorderThickness="0" Background="Transparent"
+                                         Height="36" Padding="10,0,4,0"
+                                         VerticalAlignment="Stretch"
+                                         FontSize="14" PasswordChar="●"
+                                         Template="{StaticResource BarePasswordTemplate}"
+                                         GotKeyboardFocus="Pwd_GotFocus"
+                                         LostKeyboardFocus="Pwd_LostFocus"/>
+                            <TextBox x:Name="PwdTextBox" Grid.Column="0" Visibility="Collapsed"
+                                     BorderThickness="0" Background="Transparent"
+                                     Height="36" Padding="10,0,4,0"
+                                     VerticalAlignment="Stretch"
+                                     VerticalContentAlignment="Center"
+                                     FontSize="14"
+                                     Template="{StaticResource BareTextTemplate}"
+                                     GotKeyboardFocus="Pwd_GotFocus"
+                                     LostKeyboardFocus="Pwd_LostFocus"/>
+                            <Button x:Name="EyeBtn" Grid.Column="1"
+                                    Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    BorderThickness="0" Background="Transparent"
+                                    Cursor="Hand" Focusable="False" FocusVisualStyle="{x:Null}"
+                                    Click="Eye_Click" ToolTip="显示/隐藏密码">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bd" Background="Transparent" CornerRadius="6" Padding="4">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background"
+                                                        Value="{DynamicResource FillTertiaryBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <Grid Width="16" Height="16">
+                                    <Path x:Name="EyeOpen" Stroke="{DynamicResource TextSecondaryBrush}"
+                                          StrokeThickness="1.5" Fill="Transparent"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M1.5,8 C4.5,3.5 11.5,3.5 14.5,8 C11.5,12.5 4.5,12.5 1.5,8 M8,6.2 A1.8,1.8 0 1 0 8,9.8 A1.8,1.8 0 1 0 8,6.2"/>
+                                    <Path x:Name="EyeClosed" Stroke="{DynamicResource TextSecondaryBrush}"
+                                          StrokeThickness="1.5" Fill="Transparent" Visibility="Collapsed"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M1.5,8 C4.5,3.5 11.5,3.5 14.5,8 C11.5,12.5 4.5,12.5 1.5,8 M3,3 L13,13"/>
+                                </Grid>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" MinHeight="20"
+                               Foreground="{DynamicResource DangerBrush}"/>
+                </StackPanel>
+                <Border Grid.Row="1" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0"
+                        Padding="16,12">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="CancelBtn" Content="取消" MinWidth="72" Margin="0,0,10,0"
+                                IsCancel="True" Click="Cancel_Click"/>
+                        <Button x:Name="OkBtn" Content="验证" MinWidth="88"
+                                Style="{StaticResource PrimaryButton}"
+                                IsDefault="True" Click="Ok_Click"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

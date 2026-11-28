@@ -5,6 +5,7 @@
     <UserControl.Resources>
         <Style x:Key="CalDayButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="3"/>
+            <Setter Property="Height" Value="Auto"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -15,7 +16,7 @@
                         <Border x:Name="bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
+                                CornerRadius="10"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -73,8 +74,8 @@
                     <Button Content="计算" Margin="0,4,8,4" Click="Workdays_Click"/>
                     <TextBlock x:Name="WorkResult" VerticalAlignment="Center" Margin="8,4,16,4" TextWrapping="Wrap"/>
                 </WrapPanel>
-                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="放假表随 IntraBox 升级内置（国务院通知公布后写入，当前含 2025、2026）。不联网拉取。没有内置的年份按周末休息，可点格子自己标放假/补班，保存在本机。"/>
+                <TextBlock x:Name="BuiltinYearsHint" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
             </StackPanel>
         </Expander>
 

@@ -6,7 +6,7 @@ namespace IntraBox.Core
     /// <summary>中国大陆国务院放假安排（内置，随版本更新）。off=放假，work=调休上班。</summary>
     public static class WorkdayCnHolidays
     {
-        public static readonly int[] Years = { 2025, 2026 };
+        public static readonly int[] Years = { 2025, 2026, 2027 };
 
         public static string YearsText()
         {
@@ -32,6 +32,7 @@ namespace IntraBox.Core
             if (off == null || work == null) return;
             if (year == 2025) Fill2025(off, work);
             else if (year == 2026) Fill2026(off, work);
+            else if (year == 2027) Fill2027(off, work);
         }
 
         private static void Fill2025(HashSet<string> off, HashSet<string> work)
@@ -64,6 +65,23 @@ namespace IntraBox.Core
             AddDay(work, 2026, 5, 9);
             AddDay(work, 2026, 9, 20);
             AddDay(work, 2026, 10, 10);
+        }
+
+        /// <summary>国办发明电〔2026〕10号。</summary>
+        private static void Fill2027(HashSet<string> off, HashSet<string> work)
+        {
+            AddRange(off, 2027, 1, 1, 2027, 1, 3);
+            AddRange(off, 2027, 2, 5, 2027, 2, 13);
+            AddRange(off, 2027, 4, 3, 2027, 4, 5);
+            AddRange(off, 2027, 5, 1, 2027, 5, 5);
+            AddDay(off, 2027, 6, 9);
+            AddDay(off, 2027, 9, 15);
+            AddRange(off, 2027, 10, 1, 2027, 10, 7);
+            AddDay(work, 2027, 1, 31);
+            AddDay(work, 2027, 2, 14);
+            AddDay(work, 2027, 5, 8);
+            AddDay(work, 2027, 9, 26);
+            AddDay(work, 2027, 10, 9);
         }
 
         private static void AddDay(HashSet<string> set, int y, int m, int d)

@@ -28,7 +28,7 @@
                    Foreground="{DynamicResource TextSecondaryBrush}"/>
         <controls:CodeEditor x:Name="InputBox" Grid.Row="3"/>
         <DataGrid x:Name="ResultGrid" Grid.Row="4" Margin="0,8,0,0" AutoGenerateColumns="False" IsReadOnly="True"
-                  CanUserAddRows="False" HeadersVisibility="Column" FontSize="13" RowHeight="26"
+                  CanUserAddRows="False" HeadersVisibility="Column" FontSize="13" RowHeight="32"
                   SelectionMode="Single" SelectionUnit="FullRow">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="110"

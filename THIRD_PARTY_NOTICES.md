@@ -15,6 +15,7 @@
 | [ZXing.Net](https://github.com/micjahn/ZXing.Net) | 0.16.9 | Apache-2.0 | 二维码 / 条码 |
 | [Tesseract](https://github.com/charlesw/tesseract) | 4.1.1 | Apache-2.0 | OCR 文字识别 |
 | [Markdig](https://github.com/xoofx/markdig) | 0.37.0 | BSD-2-Clause | Markdown 渲染 |
+| [Microsoft Automatic Graph Layout](https://github.com/microsoft/automatic-graph-layout) | 1.1.6 | MIT | 流程图节点与连线布局 |
 
 ## 测试依赖
 

@@ -38,6 +38,7 @@ namespace IntraBox.Modules.Notes
         {
             string md = markdown ?? "";
             string html = Markdown.ToHtml(md, Pipeline);
+            html = MermaidFlowHelper.ReplaceFenced(html);
             html = RewriteLocalImages(html, uid);
             return BuildPage(html);
         }

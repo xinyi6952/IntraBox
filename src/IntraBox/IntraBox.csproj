@@ -107,6 +107,8 @@
     <PackageReference Include="ZXing.Net" Version="0.16.9" />
     <PackageReference Include="Tesseract" Version="4.1.1" />
     <PackageReference Include="Markdig" Version="0.37.0" />
+    <!-- 流程图布局。mermaid.js 要现代浏览器，IE 预览跑不了，所以用同一类 Sugiyama 布局在本地算出坐标再画 SVG。 -->
+    <PackageReference Include="Microsoft.Msagl" Version="1.1.6" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
 

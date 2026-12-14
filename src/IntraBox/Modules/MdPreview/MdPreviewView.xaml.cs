@@ -243,7 +243,7 @@ namespace IntraBox.Modules.MdPreview
             try
             {
                 string md = InputBox.Text ?? "";
-                string html = Markdown.ToHtml(md, MdPipeline);
+                string html = MermaidFlowHelper.ReplaceFenced(Markdown.ToHtml(md, MdPipeline));
                 Preview.SetHtml(BuildPage(html));
                 _pendingSearch = SearchBox != null ? SearchBox.Text : "";
                 Preview.DocumentReady -= Preview_DocumentReady;

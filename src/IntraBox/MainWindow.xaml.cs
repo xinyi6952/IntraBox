@@ -574,7 +574,10 @@ namespace IntraBox
                 NavTitle.Visibility = Visibility.Collapsed;
                 NavSearchPanel.Visibility = Visibility.Collapsed;
                 NavList.Visibility = Visibility.Collapsed;
-                SettingsNavWrap.Visibility = Visibility.Collapsed;
+                SettingsNavWrap.Visibility = Visibility.Visible;
+                SettingsNavBtn.Padding = new Thickness(0, 10, 0, 10);
+                SettingsNavBtn.HorizontalAlignment = HorizontalAlignment.Center;
+                if (SettingsGear != null) SettingsGear.HorizontalAlignment = HorizontalAlignment.Center;
                 NavHeader.Margin = new Thickness(4, 12, 4, 8);
                 NavToggleBtn.HorizontalAlignment = HorizontalAlignment.Center;
                 NavToggleBtn.Content = "»";
@@ -587,6 +590,9 @@ namespace IntraBox
                 NavSearchPanel.Visibility = Visibility.Visible;
                 NavList.Visibility = Visibility.Visible;
                 SettingsNavWrap.Visibility = Visibility.Visible;
+                SettingsNavBtn.Padding = new Thickness(12, 8, 12, 8);
+                SettingsNavBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                if (SettingsGear != null) SettingsGear.HorizontalAlignment = HorizontalAlignment.Left;
                 NavHeader.Margin = new Thickness(8, 14, 8, 8);
                 NavToggleBtn.HorizontalAlignment = HorizontalAlignment.Right;
                 NavToggleBtn.Content = "«";
